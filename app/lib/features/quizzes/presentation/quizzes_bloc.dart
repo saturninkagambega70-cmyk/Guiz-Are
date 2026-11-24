@@ -60,23 +60,23 @@ class QuizQuestion extends Equatable {
     required this.id,
     required this.order,
     required this.text,
-    required this.options,
+    required this.choices,
   });
 
   final String id;
   final int order;
   final String text;
-  final List<String> options;
+  final List<String> choices;
 
   factory QuizQuestion.fromJson(Map<String, dynamic> json) => QuizQuestion(
     id: json['id'] as String,
     order: (json['order'] as num?)?.toInt() ?? 0,
     text: json['text'] as String? ?? '',
-    options: (json['options'] as List<dynamic>? ?? const []).cast<String>(),
+    choices: (json['choices'] as List<dynamic>? ?? const []).cast<String>(),
   );
 
   @override
-  List<Object?> get props => [id, order, text, options];
+  List<Object?> get props => [id, order, text, choices];
 }
 
 // ------------------------------------------------------------------ Repository

@@ -41,8 +41,59 @@ _Test accounts (seeded):_ _TODO (M2)_
 
 ## API endpoints
 
-See [`api/requests.http`](api/requests.http) for the full, runnable list.
-Full table _TODO (M1 — design document)._
+Base URL: `http://localhost:4000` — every error uses the single format
+`{ "error": { "code", "message", "details"? } }` (A5).
+**Auth** = `Authorization: Bearer <accessToken>`. Roles are enforced server-side (A7);
+object-level checks return `404` instead of `403` so existence never leaks.
+Every list is paginated (`page`, `pageSize` ≤ 50) and filterable/searchable (A9, A10).
+
+### Auth
+
+| Method | Path | Auth | Body / Query | Returns |
+|---|---|---|---|---|
+| POST | `/auth/register` | public | `email`, `password`, `displayName`, `role` | `201 { user, accessToken }` + refresh cookie |
+| POST | `/auth/login` | public | `email`, `password` | `200 { user, accessToken }` + refresh cookie |
+| POST | `/auth/refresh` | refresh cookie | — | `200 { accessToken }` (rotated) |
+| POST | `/auth/logout` | refresh cookie | — | `200` (session family revoked) |
+| GET | `/auth/me` | Auth | — | `200 { user }` |
+
+### Courses
+
+| Method | Path | Auth | Body / Query | Returns |
+|---|---|---|---|---|
+| POST | `/courses` | teacher | `name`, `description?` | `201 { course }` (6-char join code) |
+| GET | `/courses` | Auth | `page`, `pageSize`, `search?` | `200 { items, meta }` — my courses |
+| POST | `/courses/join` | student | `code` | `200 { course }` |
+| GET | `/courses/:id` | Auth (member) | — | `200 { course }` |
+| GET | `/courses/:id/students` | Auth (owner) | `page`, `pageSize` | `200 { items, meta }` |
+| POST | `/courses/:id/leave` | Auth (member) | — | `200 { course }` |
+
+### Quizzes
+
+| Method | Path | Auth | Body / Query | Returns |
+|---|---|---|---|---|
+| POST | `/quizzes` | teacher | `courseId`, `title`, `timeLimitSeconds`, `allowMultipleAttempts?`, `opensAt?`, `closesAt?` | `201 { quiz }` |
+| GET | `/quizzes/by-course/:courseId` | Auth (member) | `page`, `pageSize`, `search?` | `200 { items, meta }` |
+| PATCH | `/quizzes/:id` | teacher (owner) | `title?`, `status?` (`draft\|published\|closed`), `timeLimitSeconds?` | `200 { quiz }` |
+| DELETE | `/quizzes/:id` | teacher (owner) | — | `200` |
+| POST | `/quizzes/:id/questions` | teacher (owner) | `text`, `choices[]` (2–6), `correctIndex`, `points?`, `order?` | `201 { question }` |
+| GET | `/quizzes/:id/questions` | teacher (owner) | — | `200 { items }` **incl. `correctIndex`** |
+| DELETE | `/quizzes/:id/questions/:questionId` | teacher (owner) | — | `200` |
+| POST | `/quizzes/:id/attempts` | student | — | `201 { attempt: { id, deadlineAt }, quiz, questions }` — questions **without answers (R1)**, deadline computed by the server (R2), `409` if already taken (R3) |
+| GET | `/quizzes/:id/leaderboard` | Auth (member) | — | `200 { items }` |
+| GET | `/quizzes/:id/stats` | teacher (owner) | — | `200 { average, distribution, attempts }` |
+
+### Attempts
+
+| Method | Path | Auth | Body / Query | Returns |
+|---|---|---|---|---|
+| GET | `/attempts` | Auth | `page`, `pageSize`, `quizId?` | `200 { items, meta }` — my attempts |
+| GET | `/attempts/:id` | participant | — | `200 { attempt }` |
+| POST | `/attempts/:id/submit` | student (owner) | `answers[]: { questionId, selectedIndex }` | `200 { result: { score, maxScore, status, perQuestion[] } }` — **server-side grading**; `410` if late (R2), `409` if replayed (R3) |
+| GET | `/attempts/:id/results` | participant | — | `200 { perQuestion[] }` with `correctIndex` **after** submission (R1); a teacher sees the whole course's results |
+
+Rate limiting: 100 requests/min globally, 10/min on `/auth/*`, body limit 100kb (A11, tunable via env).
+Runnable examples: [`api/requests.http`](api/requests.http) (A13).
 
 ## Project structure
 

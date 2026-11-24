@@ -198,10 +198,10 @@ class _QuizView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    for (var i = 0; i < question.options.length; i++)
+                    for (var i = 0; i < question.choices.length; i++)
                       RadioListTile<int>(
                         value: i,
-                        title: Text(question.options[i]),
+                        title: Text(question.choices[i]),
                         contentPadding: EdgeInsets.zero,
                       ),
                   ],

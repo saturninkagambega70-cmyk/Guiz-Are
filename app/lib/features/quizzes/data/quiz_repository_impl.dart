@@ -41,14 +41,16 @@ class DioQuizRepository implements QuizRepository {
     try {
       final res = await dio.post<dynamic>('/quizzes/$quizId/attempts');
       final body = res.data as Map<String, dynamic>;
+      // Enveloppe réelle : { attempt: { id, deadlineAt, ... }, quiz, questions }
+      final attempt = body['attempt'] as Map<String, dynamic>;
       return Success(
         TakeSession(
-          attemptId: body['attemptId'] as String,
-          quizId: body['quizId'] as String? ?? quizId,
-          deadlineAt: DateTime.parse(body['deadlineAt'] as String),
-          startedAt: body['startedAt'] == null
+          attemptId: attempt['id'] as String,
+          quizId: attempt['quizId'] as String? ?? quizId,
+          deadlineAt: DateTime.parse(attempt['deadlineAt'] as String),
+          startedAt: attempt['startedAt'] == null
               ? null
-              : DateTime.parse(body['startedAt'] as String),
+              : DateTime.parse(attempt['startedAt'] as String),
           questions: (body['questions'] as List<dynamic>? ?? const [])
               .whereType<Map<String, dynamic>>()
               .map(QuizQuestion.fromJson)
@@ -75,7 +77,12 @@ class DioQuizRepository implements QuizRepository {
           ],
         },
       );
-      return Success(AttemptResult.fromJson(res.data as Map<String, dynamic>));
+      // Enveloppe réelle : { result: { id, score, maxScore, perQuestion } }
+      final body = res.data as Map<String, dynamic>;
+      final result = body['result'] as Map<String, dynamic>;
+      return Success(
+        AttemptResult.fromJson({...result, 'attemptId': result['id']}),
+      );
     } catch (e) {
       return Err(mapDioError(e));
     }

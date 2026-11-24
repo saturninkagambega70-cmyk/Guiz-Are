@@ -24,13 +24,13 @@ void main() {
         id: 'q1',
         order: 1,
         text: '2 + 2 = ?',
-        options: ['3', '4', '5'],
+        choices: ['3', '4', '5'],
       ),
       QuizQuestion(
         id: 'q2',
         order: 2,
         text: '3 × 3 = ?',
-        options: ['6', '9', '12'],
+        choices: ['6', '9', '12'],
       ),
     ],
   );
@@ -86,7 +86,7 @@ void main() {
       for (final q in state.session.questions) {
         expect(q.props, isNot(contains('correctIndex')));
         expect(q.props, isNot(contains('isCorrect')));
-        expect(q.options, hasLength(3)); // que des propositions, sans étiquette
+        expect(q.choices, hasLength(3)); // que des propositions, sans étiquette
       }
       expect(state.session.questions, hasLength(2));
       // R2 : la deadline vient du serveur, pas d'un timer local.
