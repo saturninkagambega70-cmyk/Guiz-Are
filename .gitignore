@@ -1,0 +1,26 @@
+# Node / API
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment — never commit secrets (A3)
+.env
+.env.*
+!.env.example
+
+# Flutter / app
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+
+# Reports / docs generated
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

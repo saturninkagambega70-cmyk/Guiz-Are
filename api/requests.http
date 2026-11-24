@@ -1,0 +1,62 @@
+###
+# QuizArena API — requêtes exécutables (A13 : doc API).
+# Base URL locale. En production, remplacer par l'URL déployée (https://...).
+@base = http://localhost:4000
+
+### Health check
+GET {{base}}/health
+
+### -----------------------------------------------
+### Authentification (A6)
+### -----------------------------------------------
+
+### Inscription — étudiant
+# @name registerStudent
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "student@quizarena.dev",
+  "password": "password-1234",
+  "displayName": "Awa Student",
+  "role": "student"
+}
+
+### Inscription — enseignant
+# @name registerTeacher
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "teacher@quizarena.dev",
+  "password": "password-1234",
+  "displayName": "Kaboro Teacher",
+  "role": "teacher"
+}
+
+### Connexion
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "teacher@quizarena.dev",
+  "password": "password-1234"
+}
+
+### Refresh du token (cookie httpOnly qa_refresh)
+POST {{base}}/auth/refresh
+
+### Déconnexion (révoque la session)
+POST {{base}}/auth/logout
+
+### Profil courant
+# @name me
+GET {{base}}/auth/me
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Erreurs attendues (format unique A5) :
+### - 422 VALIDATION_ERROR sur payload invalide
+### - 409 CONFLICT sur email dupliqué
+### - 401 UNAUTHORIZED sur mauvais mot de passe
+### - 429 RATE_LIMITED après épuisement de la fenêtre
