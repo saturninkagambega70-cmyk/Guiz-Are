@@ -1,14 +1,17 @@
 # QuizArena API — one-file HTTPS deploy guide (A14).
+
 # Status (novembre 2026): render.yaml + GitHub Workflow deploy.yml prêts (A14).
+
 # Le choix de la plateforme d'hébergement et des comptes Atlas/Render est la
+
 #issu d'une décision à faire avec l'équipe — voir ci-dessous.
 
 ## Services requis (A14)
 
-| Service | Type | URL | État |
-|---|---|---|---|
-| **MongoDB Atlas** | Database | uri fournie par Atlas | 🔲 optionnel — le seed tourne local avec `MongoMemoryServer` (api/scripts/seed.ts + vitest) |
-| **Render** (ou Railway/Fly/OVH/EC2) | Web service | `https://quizarena-api.<host>.com` | 🔲 compte + propre |
+| Service                             | Type        | URL                                | État                                                                                        |
+| ----------------------------------- | ----------- | ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| **MongoDB Atlas**                   | Database    | uri fournie par Atlas              | 🔲 optionnel — le seed tourne local avec `MongoMemoryServer` (api/scripts/seed.ts + vitest) |
+| **Render** (ou Railway/Fly/OVH/EC2) | Web service | `https://quizarena-api.<host>.com` | 🔲 compte + propre                                                                          |
 
 ## Steps (à rédiger interactivement)
 

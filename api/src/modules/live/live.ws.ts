@@ -16,6 +16,7 @@ interface RoomState {
   teachers: Set<WebSocket>;
   submissions: LiveSubmission[];
   deadlineAt: Date | null;
+  questions: unknown; // questions publiques (R1 — pas de correctIndex)
 }
 
 export const LiveRooms = {
@@ -24,7 +25,13 @@ export const LiveRooms = {
   room(quizId: string): RoomState {
     let r = this.rooms.get(quizId);
     if (!r) {
-      r = { students: new Map(), teachers: new Set(), submissions: [], deadlineAt: null };
+      r = {
+        students: new Map(),
+        teachers: new Set(),
+        submissions: [],
+        deadlineAt: null,
+        questions: null,
+      };
       this.rooms.set(quizId, r);
     }
     return r;
@@ -34,6 +41,7 @@ export const LiveRooms = {
   async start(quizId: string, deadlineAt: Date, questions: unknown): Promise<void> {
     const room = this.room(quizId);
     room.deadlineAt = deadlineAt;
+    room.questions = questions;
     room.submissions = [];
     await this.broadcast([...room.students.keys()], {
       type: 'start',
@@ -74,6 +82,7 @@ export const LiveRooms = {
       JSON.stringify({
         type: 'start',
         deadlineAt: room.deadlineAt?.toISOString() ?? null,
+        questions: room.questions,
         submissions: room.submissions.slice(-50),
       }),
     );
