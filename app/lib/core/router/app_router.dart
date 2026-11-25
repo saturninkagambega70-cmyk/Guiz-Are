@@ -14,6 +14,7 @@ import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/register_page.dart';
 import '../../features/courses/presentation/courses_page.dart';
 import '../../features/quizzes/presentation/quiz_take_page.dart';
+import '../../features/quizzes/presentation/live_quiz_page.dart';
 import '../../features/quizzes/presentation/quizzes_page.dart';
 import '../../features/splash/splash_page.dart';
 
@@ -84,6 +85,12 @@ GoRouter createRouter(AuthBloc authBloc) {
         path: '/quizzes/:quizId/take',
         builder: (context, state) =>
             QuizTakePage.byQuizId(quizId: state.pathParameters['quizId']!),
+      ),
+      GoRoute(
+        // AD1 — quiz en direct (temps réel).
+        path: '/courses/:courseId/quizzes/:quizId/live',
+        builder: (context, state) =>
+            LiveQuizPage(quizId: state.pathParameters['quizId']!),
       ),
     ],
     errorBuilder: (context, state) =>
