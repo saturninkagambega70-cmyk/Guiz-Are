@@ -97,7 +97,7 @@ Légende : `⬜` pas commencé · `🟨` en cours · `✅` fait + testé · `❌
 
 | Jalon | Date | Livrable | État |
 |---|---|---|---|
-| M0 | S1 | Membres + sujet T17 + repo partagé (prof invité) | 🟨 repo créé |
+| M0 | S1 | Membres + sujet T17 + repo partagé (prof invité) | ✅ repo local + matrice REQUIREMENTS, remote GitHub manquant (guide README) |
 | M1 | fin S2 | `docs/design.pdf` (6-10 p.) : user stories, modèle de données, table d'endpoints, wireframes, diagrammes, plan | ✅ |
 | M2 | fin S4 | Auth bout-en-bout (register/login/refresh/logout), 1 ressource listée dans l'app, CI verte, API déployée | ⬜ |
 | M3 | fin S6 | Toutes les fonctions core + tests des principaux blocs et endpoints | ⬜ |
