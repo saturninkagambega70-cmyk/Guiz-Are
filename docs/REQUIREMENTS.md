@@ -72,7 +72,7 @@ Légende : `⬜` pas commencé · `🟨` en cours · `✅` fait + testé · `❌
 
 | # | Exigence | État | Preuve |
 |---|---|---|---|
-| P1 | Monorepo unique `api/` + `app/` · instructeur invité dès M0 | 🟨 | repo créé |
+| P1 | Monorepo unique `api/` + `app/` · instructeur invité dès M0 | 🟨 | repo local (sans remote) — guide dans README, à faire avec l'équipe GitHub |
 | P2 | Branches + PR revues · aucun push direct sur main après M1 | ⬜ | |
 | P3 | CI sur chaque PR : typecheck+tests API · format+analyze+tests app | 🟨 | `.github/workflows/ci.yml` écrit · **jamais exécutée** (aucun remote) |
 | P4 | Tableau d'issues à jour | ⬜ | |
