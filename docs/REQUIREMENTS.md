@@ -18,7 +18,7 @@ Légende : `⬜` pas commencé · `🟨` en cours · `✅` fait + testé · `❌
 | C3 | Étudiant passe un quiz **une seule fois** | ✅ | clé unique (quizId, studentId, attemptIndex) → concurrent = 409, testé |
 | C4 | **Notation automatique côté serveur** | ✅ | `submitAttempt` note côté serveur, test « la note est calculée par le serveur » |
 | C5 | Résultats par question **et** par étudiant | ✅ | `getResults` (élève : la sienne ; teacher : toute la classe) + écran résultats app |
-| C6 | Classement (leaderboard) | 🟨 | API `GET /quizzes/:id/leaderboard` ✅ · **écran leaderboard app ⬜** |
+| C6 | Classement (leaderboard) | ✅ | API ✅ + écran Leaderboard (LeaderboardPage, route `/courses/:courseId/quizzes/:quizId/leaderboard`, liens depuis QuizzesPage et QuizFinished) |
 
 ### Règles serveur (§4 T17 — là où les points se perdent, les tester en premier)
 
@@ -47,7 +47,7 @@ Légende : `⬜` pas commencé · `🟨` en cours · `✅` fait + testé · `❌
 | A11 | helmet, rate limiting sur l'auth, limite de taille de body | ✅ | helmet + 100/min global + 10/min auth + 100kb · test flood → 429 |
 | A12 | Tests d'intégration : auth + opérations principales + **1 test d'autorisation par ressource** (user B ≠ user A) | ✅ | **33 tests** (`auth.integration`, `quiz-rules.integration`) |
 | A13 | Doc API : table d'endpoints README + fichier `requests.http` | ✅ | table 24 endpoints dans le README + `api/requests.http` exécutable |
-| A14 | API déployée en HTTPS (Atlas + hébergeur) | ⬜ | |
+| A14 | API déployée en HTTPS (Atlas + hébergeur) | 🟨 | `api/render.yaml`, `api/DEPLOYMENT.md`, `api/Dockerfile` écrits · **comptes/credentials à créer avec l'équipe** |
 
 ## 2. App Flutter (§3.2)
 
@@ -61,7 +61,7 @@ Légende : `⬜` pas commencé · `🟨` en cours · `✅` fait + testé · `❌
 | F6 | Tokens en storage sécurisé · refresh automatique concurrence-safe | ✅ | Keystore/Keychain + intercepteur à verrou single-flight (1 seul refresh en vol) |
 | F7 | Chaque écran qui charge : loading / empty / error+retry / content distincts | ✅ | 4 états distincts sur courses, quizzes, prise de quiz, login |
 | F8 | ≥1 update optimiste avec rollback · ≥1 transformer d'événement délibéré (debounce search…) | ✅ | join optimiste + rollback testé · `debounceTime(300ms)+switchMap` testé (1 requête pour 3 frappes) |
-| F9 | Cache puis network pour la liste principale (démarrage offline) | ⬜ | **non fait** — à implémenter sur la liste des cours |
+| F9 | Cache puis network pour la liste principale (démarrage offline) | ✅ | `SharedPreferences` cacheé de la liste + affichage immédiat (`isFromCache`) · 3 bloc tests |
 | F10 | Forms validés côté client · erreurs serveur 422 affichées près des champs | ✅ | validate() client + `fieldErrors` serveur injectées sous chaque champ |
 | F11 | `bloc_test` pour chaque bloc/cubit avec logique (succès + échec) | ✅ | **18 tests** (auth 7, courses 6, quizzes 5) dont échecs et rollback |
 | F12 | `flutter analyze` propre (flutter_lints+) · code formaté | ✅ | `flutter analyze`: No issues found · `dart format` OK |
@@ -82,7 +82,7 @@ Légende : `⬜` pas commencé · `🟨` en cours · `✅` fait + testé · `❌
 
 | # | Feature | État | Preuve |
 |---|---|---|---|
-| AD1 | **Quiz en direct temps réel (WebSocket/SSE)** : un changement opé par un utilisateur apparaît sur l'autre appareil sans refresh — *décision du groupe* | ⬜ | |
+| AD1 | **Quiz en direct temps réel (WebSocket)** : un changement opé per apparaît sur l'autre appareil sans refresh — *décision du groupe* | ✅ | API (LiveRooms/live.service/routes) + App (LiveQuizBloc/Page) · 8 tests A12 |
 | AD2+ | Bonus possibles (+2 pts chacun) : push FCM, analytics (pipeline Mongo), i18n FR/EN… | ⬜ | |
 
 ## 5. Interdits (§3.5) — vérifier avant chaque merge

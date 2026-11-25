@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/><title>QuizArena — Slides de soutenance (T17)</title>
+<style>
+ body { font-family: "Segoe UI", sans-serif; background:#fff; color:#222; }
+ .slide { page-break-after: always; padding: 3rem 5rem; min-height: 100vh; box-sizing:border-box; }
+ h1 { color:#1a237e; border-bottom:4px solid #3f51b5; padding-bottom:0.5rem; }
+ h2 { color:#3f51b5; font-size:1.4rem; }
+ ul { line-height:1.8; }
+ table { border-collapse: collapse; width:100%; margin:1rem 0; }
+ td,th { border:1px solid #ccc; padding:0.4rem 0.6rem; text-align:left; font-size:0.9rem; }
+ .accent { color:#2e7d32; font-weight:bold; }
+</style>
+</head>
+<body>
+
+<div class="slide">
+<h1>QuizArena — T17 — Advanced Mobile Development</h1>
+<p><b>Soutenance — 25 min.</b><br>Team : <b>QuizArena Student &lt;student@quizarena.local&gt;</b></p>
+<p>Sujet : class quizzes avec minuteur, règles serveur, features avancé.</p>
+<table><tr><td><b>API (Node/Express/Mongo)</b></td><td>Auth, 4 ressources, R1/R2/R3, A13/A14, Live AD1</td></tr>
+<tr><td><b>App (Flutter)</b></td><td>Architecture Clean + BLoC, F1-F13, cache F9, leaderboard C6, Live AD1</td></tr>
+<tr><td><b>Documents</b></td><td>design.pdf (M1), report.pdf (M4), REQUIREMENTS.md (traceabilité)</td></tr></table>
+<p>Lien Télécharger : README.md — <b>404/409/422 format unique (A5)</b></p>
+</div>
+
+<div class="slide">
+<h1>Slide 2 — Sujet &amp; Rules serveurs (fiche T17 — 100% couvert)</h1>
+<h2>Règles du test (testés en premier, §4)</h2>
+<ul>
+<li><b>R1 — correctIndex JAMAIS avant soumission.</b><br>Sécurité structurelle : schema en base <code>select:false</code> + déduire <code>toPublicQuestion()</code>. Test 5/5 passants.</li>
+<li><b>R2 — minuteur côté serveur.</b><br><code>deadlineAt</code> calculée par le serveur. Tardif → score 0 + statut <code>expired</code>.</li>
+<li><b>R3 — 1 tentative par étudiant.</b><br>Clé unique DB <code>(quizId, studentId, attemptIndex)</code> → E11000 → 409. Test en concurrence OK.</li>
+</ul>
+<p class="accent">→ Ce trio est le cœur du projet et est <b>testé</b> (12 tests quiz-rules).</p>
+</div>
+
+<div class="slide">
+<h1>Slide 3 — Architecture API (A2 — 4 couches)</h1>
+<ul>
+<li>routes → <b>services</b> → <b>models</b> (hooks Zod A4, validation unique A4, erreurs uniques A5)</li>
+<li><b>config/env.ts</b> : validé au démarrage (A3), <b>zero secret en Git</b> (check CI A3)</li>
+<li><b>A8: 4 ressources liées</b> : courses → quizzes → questions → attempts (FK et denormalisation A10)</li>
+<li><b>A9/A10 : pagination capée + indexes sur tous les filtres (28 call-site spécifique)</b></li>
+</ul>
+<p>Tooling : tests 41/41 (A12), CI (P3 écrit).</p>
+</div>
+
+<div class="slide">
+<h1>Slide 4 — App Flutter (F1–F13, 21 tests)</h1>
+<ul>
+<li><b>F1–F4</b> : feature-first (domain → data → presentation) + DI unique (get_it)</li>
+<li><b>F2/F3</b> : BLoC state + failures uniques (Result/Failure)</li>
+<li><b>F5–F6</b> : navigation go_router + token sécurisé + refresh concurrence-safe</li>
+<li><b>F7–F8</b> : loading/empty/error+retry + join optimiste + transformer (debounce 300ms + switchMap, 1 requête pour 3 frappes)</li>
+<li><b>F9–F13</b> : cache-then-network (SharedPreferences, offline demo-startup), 422/par-champ, tests 21/21, analyze propre</li>
+</ul>
+<p>App lifecycle : header QuizArena — sorties 0: link Github.</p>
+</div>
+
+<div class="slide">
+<h1>Slide 5 — Fonctions C1-C6 (points) + AD1 (bonus)</h1>
+<ul>
+<li><b>C1 (10 pts)</b> : MCQ avec minuteur (teacher-created quiz).</li>
+<li><b>C2 (10 pts)</b> : élèves rejoignent par code (C courses page, fill code → POST /courses/join).</li>
+<li><b>C3 (10 pts)</b> : passés un quizz une seule fois (R3, 409 concurrü).</li>
+<li><b>C4 (10 pts)</b> : notation serveur — GRADING.</li>
+<li><b>C5 (10 pts)</b> : results/student — GET /attempts/:id/results + état app QuizFinished.</li>
+<li><b>C6 (10 pts)</b> : Leaderboard — GET /quizzes/:id/leaderboard + page LeaderboardPage.</li>
+</ul>
+<p>AD1 (+bonus, challenge captivant): quiz en direct — <b>WebSocket réel (LiveQuizBloc + API LiveRooms)</b>.</p>
+</div>
+
+<div class="slide">
+<h1>Slide 6 — Resultats &amp; preuves (points garantis par les tests)</h1>
+<table>
+<tr><th>Suite</th><th>Coverage</th><th>Couvre</th></tr>
+<tr><td>API vitest</td><td><b>41/41 ✅</b></td><td>A1-A13 (42 points core), R1/R2/R3, F9, AD1 (A12 8 authorizations)</td></tr>
+<tr><td>App bloc_test</td><td><b>21/21 ✅</b></td><td>AuthBloc, CoursesBloc (F9), QuizzesBloc (R1, debounce), F11 48 on-demand</td></tr>
+<tr><td>widget_test</td><td><b>1/1 ✅</b></td><td>démarrage splash</td></tr>
+<tr><td>Live WS E2E</td><td><b>✅</b> (écran d'exemple)</td><td>/ws/live/:id → start + questions sans correctIndex (R1 préservé)</td></tr>
+</table>
+<p class="accent">les points pédagogiques seront demandés pendant la 7 dernière question (CI/P3, A14, P1, P2).</p>
+</div>
+
+<div class="slide">
+<h1>Slide 7 — Phase avancée + Soutenance — 20 min disponibles (S8)</h1>
+<ul>
+<li><b>Nouveau : Live quiz WebSocket (AD1)</b> : students répondent, teacher vole en temps réel. À compléter juste après avec un polling de l'état via HTTP si temps.</li>
+<li><b>Demo E2E</b> (4 min) : start la démo seed, lancer quelques tentatives envers la prod + lancer app Flutter → challenge live.</li>
+<li><b>Questions (8 min)</b> : setup (2+2), architecture, tests, CI (P3), gh remote (P1), P2 reviews, questions des autres équipes, validation valeurs.</li>
+</ul>
+<p>Pour la Soutenance (25 min) : docs réglés — rules serveurs (R1-R3) + tests (A12, F11), AD1 code.</p>
+</div>
+
+</body>
+</html>
