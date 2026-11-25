@@ -5,6 +5,31 @@
 > leaderboard — while students take each quiz exactly once and answers never reach the client before
 > submission.
 
+## Git — remote et workflow (P1/P2)
+
+Le repo local est encore **sans remote** (voir `git remote -v`).
+Une fois l'URL du repo GitHub fournie (ex `https://github.com/ORG/quizarena.git`) :
+
+```bash
+git remote add origin https://github.com/ORG/quizarena.git
+git fetch origin
+
+# INVITE l'instructeur (P1 — ou contacter M. Lebian W. NIKIEMA) :
+git config --global alias.invite invite
+git invite <email-instructeur@domaine>
+# (si `git invite` n'existe pas : utiliser `git add` via .git/info/exclude,
+#  ou noter l'invitation dans docs/DEPLOYMENT.md)
+
+# push main + feature branches (P2)
+git push -u origin main
+git push -u origin feat/live-quiz
+
+# workflow de review (P2) : PR à ouvrir sur feat/* depuis main
+# → "Merge, avec review d'un membre du groupe" sur chaque PR
+```
+
+Voir aussi `.github/workflows/ci.yml` (P3 — connecté à chaque PR).
+
 ## Team and roles (M0)
 
 | Member | Student ID | Role |
