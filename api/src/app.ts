@@ -13,6 +13,7 @@ import { errorHandler, notFoundHandler } from './core/errorHandler.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { courseRoutes } from './modules/courses/course.routes.js';
 import { attemptRouter, quizRoutes } from './modules/quizzes/quiz.routes.js';
+import { liveRoutes } from './modules/live/live.routes.js';
 
 export interface AppConfig {
   /** Override de la limite d'appels auth par fenêtre (utilisé par les tests). */
@@ -65,6 +66,8 @@ export function createApp(config: AppConfig = {}): Express {
   app.use('/courses', courseRoutes);
   app.use('/quizzes', quizRoutes);
   app.use('/attempts', attemptRouter);
+  // AD1 — Live quiz (temps réel via WebSocket)
+  app.use(liveRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

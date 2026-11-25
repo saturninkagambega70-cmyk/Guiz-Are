@@ -31,6 +31,7 @@
     "mongoose": "^8.16.0",
     "pino": "^9.7.0",
     "pino-http": "^10.4.0",
+    "ws": "^8.23.0",
     "zod": "^3.25.0"
   },
   "devDependencies": {
@@ -40,6 +41,7 @@
     "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^24.0.0",
     "@types/supertest": "^6.0.3",
+    "@types/ws": "^8.18.2",
     "eslint": "^9.28.0",
     "mongodb-memory-server": "^10.1.4",
     "prettier": "^3.5.3",

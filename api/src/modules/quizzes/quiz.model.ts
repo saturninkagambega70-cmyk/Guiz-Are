@@ -46,7 +46,7 @@ questionSchema.index({ quizId: 1, order: 1 });
 export type QuestionDoc = HydratedDocument<Question>;
 export const QuestionModel = model<Question>('Question', questionSchema);
 
-export type QuizStatus = 'draft' | 'published' | 'closed';
+export type QuizStatus = 'draft' | 'published' | 'closed' | 'live'; // AD1 — le 'live' active le broadcast WS
 
 export interface Quiz {
   _id: Types.ObjectId;
@@ -55,6 +55,8 @@ export interface Quiz {
   title: string;
   description: string;
   status: QuizStatus;
+  /** AD1 — deadline du live (calculée serveur). Only set when status === 'live'. */
+  deadlineAt: Date | null;
   /** R2 : durée en secondes. Le serveur calcule deadlinesFrom = createdAt/publish time. */
   timeLimitSeconds: number;
   /** R3 : false → une seule tentative par étudiant. */
@@ -74,7 +76,8 @@ const quizSchema = new Schema<Quiz>(
     teacherId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, default: '', maxlength: 1000 },
-    status: { type: String, enum: ['draft', 'published', 'closed'], default: 'draft' },
+    status: { type: String, enum: ['draft', 'published', 'closed', 'live'], default: 'draft' },
+    deadlineAt: { type: Date, default: null },
     timeLimitSeconds: { type: Number, required: true, min: 10, max: 7200 },
     allowMultipleAttempts: { type: Boolean, default: false },
     opensAt: { type: Date, default: null },
