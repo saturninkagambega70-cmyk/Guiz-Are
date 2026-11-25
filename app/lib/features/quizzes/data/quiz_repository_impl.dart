@@ -19,6 +19,25 @@ class DioQuizRepository implements QuizRepository {
   final Dio dio;
 
   @override
+  Future<Result<LeaderboardSummary>> fetchLeaderboard(String quizId) async {
+    try {
+      final res = await dio.get<dynamic>('/quizzes/$quizId/leaderboard');
+      final body = res.data as Map<String, dynamic>;
+      return Success(
+        LeaderboardSummary(
+          quizTitle: body['title'] as String? ?? '',
+          entries: (body['entries'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(LeaderboardEntry.fromJson)
+              .toList(),
+        ),
+      );
+    } catch (e) {
+      return Err(mapDioError(e));
+    }
+  }
+
+  @override
   Future<Result<List<QuizSummary>>> fetchQuizzes(String courseId) async {
     try {
       final res = await dio.get<dynamic>(

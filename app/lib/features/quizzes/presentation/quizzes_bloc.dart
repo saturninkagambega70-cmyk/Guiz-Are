@@ -88,6 +88,9 @@ abstract interface class QuizRepository {
   /// SANS bonne réponse (R1) + le deadline serveur (R2).
   Future<Result<TakeSession>> startAttempt(String quizId);
 
+  /// C6 — classement d'un quiz (étudiants + teacher propriétaire via A7).
+  Future<Result<LeaderboardSummary>> fetchLeaderboard(String quizId);
+
   Future<Result<AttemptResult>> submitAttempt({
     required String attemptId,
     required Map<String, int> answers,
@@ -184,12 +187,69 @@ class AttemptResult extends Equatable {
   List<Object?> get props => [attemptId, score, maxScore, perQuestion];
 }
 
+// ------------------------------------------------------------------ Leaderboard (C6)
+
+class LeaderboardEntry extends Equatable {
+  const LeaderboardEntry({
+    required this.rank,
+    required this.studentId,
+    required this.score,
+    required this.maxScore,
+    required this.attempts,
+    this.displayName,
+  });
+
+  final int rank;
+  final String studentId;
+  final int score;
+  final int maxScore;
+  final int attempts;
+
+  /// Complété en local via GET /courses/:id/students (noms affichés).
+  final String? displayName;
+
+  factory LeaderboardEntry.fromJson(Map<String, dynamic> json) =>
+      LeaderboardEntry(
+        rank: (json['rank'] as num?)?.toInt() ?? 0,
+        studentId: json['studentId'] as String,
+        score: (json['score'] as num?)?.toInt() ?? 0,
+        maxScore: (json['maxScore'] as num?)?.toInt() ?? 0,
+        attempts: (json['attempts'] as num?)?.toInt() ?? 0,
+        displayName: json['displayName'] as String?,
+      );
+
+  @override
+  List<Object?> get props => [
+    rank,
+    studentId,
+    score,
+    maxScore,
+    attempts,
+    displayName,
+  ];
+}
+
+class LeaderboardSummary extends Equatable {
+  const LeaderboardSummary({required this.quizTitle, required this.entries});
+  final String quizTitle;
+  final List<LeaderboardEntry> entries;
+  @override
+  List<Object?> get props => [quizTitle, entries];
+}
+
 // ------------------------------------------------------------------ Events
 
 sealed class QuizzesEvent extends Equatable {
   const QuizzesEvent();
   @override
   List<Object?> get props => [];
+}
+
+class QuizLeaderboardRequested extends QuizzesEvent {
+  const QuizLeaderboardRequested(this.quizId);
+  final String quizId;
+  @override
+  List<Object?> get props => [quizId];
 }
 
 class QuizzesStarted extends QuizzesEvent {
@@ -291,12 +351,35 @@ class QuizFinished extends QuizzesState {
 
 // ------------------------------------------------------------------ Bloc
 
+class LeaderboardLoading extends QuizzesState {
+  const LeaderboardLoading();
+}
+
+class LeaderboardLoaded extends QuizzesState {
+  const LeaderboardLoaded({required this.summary});
+  final LeaderboardSummary summary;
+  @override
+  List<Object?> get props => [summary];
+}
+
+class LeaderboardEmpty extends QuizzesState {
+  const LeaderboardEmpty();
+}
+
+class LeaderboardError extends QuizzesState {
+  const LeaderboardError(this.failure);
+  final Failure failure;
+  @override
+  List<Object?> get props => [failure];
+}
+
 class QuizzesBloc extends Bloc<QuizzesEvent, QuizzesState> {
   QuizzesBloc({required this.repository}) : super(const QuizzesLoading()) {
     on<QuizzesStarted>(_onStarted);
     on<QuizTakeRequested>(_onTake);
     on<QuizAnswerChanged>(_onAnswer);
     on<QuizSubmitted>(_onSubmit);
+    on<QuizLeaderboardRequested>(_onLeaderboard);
   }
 
   final QuizRepository repository;
@@ -333,6 +416,22 @@ class QuizzesBloc extends Bloc<QuizzesEvent, QuizzesState> {
     final updated = Map<String, int>.from(current.answers)
       ..[event.questionId] = event.optionIndex;
     emit(current.copyWith(answers: updated, submitFailure: null));
+  }
+
+  Future<void> _onLeaderboard(
+    QuizLeaderboardRequested event,
+    Emitter<QuizzesState> emit,
+  ) async {
+    emit(const LeaderboardLoading());
+    final result = await repository.fetchLeaderboard(event.quizId);
+    result.fold(
+      (failure) => emit(LeaderboardError(failure)),
+      (summary) => emit(
+        summary.entries.isEmpty
+            ? const LeaderboardEmpty()
+            : LeaderboardLoaded(summary: summary),
+      ),
+    );
   }
 
   Future<void> _onSubmit(

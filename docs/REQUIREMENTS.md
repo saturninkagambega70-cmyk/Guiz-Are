@@ -13,20 +13,20 @@ Légende : `⬜` pas commencé · `🟨` en cours · `✅` fait + testé · `❌
 
 | # | Exigence | État | Preuve (code / test) |
 |---|---|---|---|
-| C1 | Enseignant crée des QCM (choix multiples) avec minuteur | ⬜ | |
-| C2 | Étudiant rejoint un cours avec un code | ⬜ | |
-| C3 | Étudiant passe un quiz **une seule fois** | ⬜ | |
-| C4 | **Notation automatique côté serveur** | ⬜ | |
-| C5 | Résultats par question **et** par étudiant | ⬜ | |
-| C6 | Classement (leaderboard) | ⬜ | |
+| C1 | Enseignant crée des QCM (choix multiples) avec minuteur | ✅ | `quiz.service.create` + `timeLimitSeconds` (10s–2h, validé) |
+| C2 | Étudiant rejoint un cours avec un code | ✅ | `course.service.joinByCode` + écran join optimiste (app) |
+| C3 | Étudiant passe un quiz **une seule fois** | ✅ | clé unique (quizId, studentId, attemptIndex) → concurrent = 409, testé |
+| C4 | **Notation automatique côté serveur** | ✅ | `submitAttempt` note côté serveur, test « la note est calculée par le serveur » |
+| C5 | Résultats par question **et** par étudiant | ✅ | `getResults` (élève : la sienne ; teacher : toute la classe) + écran résultats app |
+| C6 | Classement (leaderboard) | 🟨 | API `GET /quizzes/:id/leaderboard` ✅ · **écran leaderboard app ⬜** |
 
 ### Règles serveur (§4 T17 — là où les points se perdent, les tester en premier)
 
 | # | Règle | État | Test |
 |---|---|---|---|
-| R1 | Les bonnes réponses ne sont **jamais** envoyées au client avant soumission | ⬜ | |
-| R2 | Le minuteur est imposé **côté serveur** (pas de confiance au client) | ⬜ | |
-| R3 | Une seule tentative par étudiant (sauf autorisation explicite) | ⬜ | |
+| R1 | Les bonnes réponses ne sont **jamais** envoyées au client avant soumission | ✅ | `select:false` + `toPublicQuestion()` · 5 tests API + 1 test bloc (pas de champ correction côté client) |
+| R2 | Le minuteur est imposé **côté serveur** (pas de confiance au client) | ✅ | `deadlineAt` calculé serveur, tardif → `expired` score 0 · testé |
+| R3 | Une seule tentative par étudiant (sauf autorisation explicite) | ✅ | index unique → E11000 mappé 409 · testé (dont course concurrent) |
 
 ---
 
@@ -34,38 +34,38 @@ Légende : `⬜` pas commencé · `🟨` en cours · `✅` fait + testé · `❌
 
 | # | Exigence | État | Preuve |
 |---|---|---|---|
-| A1 | Node ≥24, Express 5, Mongoose, TypeScript type-checké en CI | 🟨 | `api/package.json`, CI |
-| A2 | Couches : routes, controllers, services, models — un module par ressource | ⬜ | |
+| A1 | Node ≥24, Express 5, Mongoose, TypeScript type-checké en CI | ✅ | Node 24.22.3, Express 5.1, `tsc --noEmit` dans la CI |
+| A2 | Couches : routes, controllers, services, models — un module par ressource | ✅ | modules `auth/ courses/ quizzes/ attempts/ users/`, `core/` transverse |
 | A3 | Config en variables d'env, validées au démarrage · aucun secret en Git | 🟨 | `.env.example`, CI secret check |
-| A4 | Tout body/query/path validé par schéma (Zod) · champs inconnus droppés | ⬜ | |
-| A5 | Format d'erreur unique + codes HTTP significatifs | ⬜ | |
-| A6 | Argon2id · access token court · refresh rotatif hashé · logout révoque | ⬜ | |
-| A7 | Autorisation objet sur chaque ressource · ≥1 règle avec rôles (teacher/student) | ⬜ | |
-| A8 | ≥3 ressources liées entre elles (courses → quizzes → questions → attempts) | ⬜ | |
-| A9 | Pagination sur chaque liste · page size capée · filtre/recherche sur ≥1 liste | ⬜ | |
-| A10 | Index sur les champs filtrés et triés | ⬜ | |
-| A11 | helmet, rate limiting sur l'auth, limite de taille de body | ⬜ | |
-| A12 | Tests d'intégration : auth + opérations principales + **1 test d'autorisation par ressource** (user B ≠ user A) | ⬜ | |
-| A13 | Doc API : table d'endpoints README + fichier `requests.http` | ⬜ | |
+| A4 | Tout body/query/path validé par schéma (Zod) · champs inconnus droppés | ✅ | `core/validate.ts` sur chaque route · test « drops unknown fields » |
+| A5 | Format d'erreur unique + codes HTTP significatifs | ✅ | `core/errors.ts` · tests 404/409/410/422/429 |
+| A6 | Argon2id · access token court · refresh rotatif hashé · logout révoque | ✅ | Argon2id passwords, refresh HMAC-SHA256 rotatif · 6 tests dont anti-vol de famille |
+| A7 | Autorisation objet sur chaque ressource · ≥1 règle avec rôles (teacher/student) | ✅ | 404 anti-fuite sur chaque ressource · 6 tests « B ne touche rien de A » |
+| A8 | ≥3 ressources liées entre elles (courses → quizzes → questions → attempts) | ✅ | 4 ressources + `courseId`/`quizId`/`attemptId` propagés |
+| A9 | Pagination sur chaque liste · page size capée · filtre/recherche sur ≥1 liste | ✅ | `MAX_PAGE_SIZE=50`, `search` sur courses+quizzes, filtre `quizId` sur attempts |
+| A10 | Index sur les champs filtrés et triés | ✅ | index sur `code`, `teacherId`, `courseId`, `quizId`, `studentId`, clé unique composite |
+| A11 | helmet, rate limiting sur l'auth, limite de taille de body | ✅ | helmet + 100/min global + 10/min auth + 100kb · test flood → 429 |
+| A12 | Tests d'intégration : auth + opérations principales + **1 test d'autorisation par ressource** (user B ≠ user A) | ✅ | **33 tests** (`auth.integration`, `quiz-rules.integration`) |
+| A13 | Doc API : table d'endpoints README + fichier `requests.http` | ✅ | table 24 endpoints dans le README + `api/requests.http` exécutable |
 | A14 | API déployée en HTTPS (Atlas + hébergeur) | ⬜ | |
 
 ## 2. App Flutter (§3.2)
 
 | # | Exigence | État | Preuve |
 |---|---|---|---|
-| F1 | Flutter stable · feature-first domain/data/presentation · domain sans Flutter/Dio | ⬜ | |
-| F2 | BLoC/Cubit pour l'état · aucune logique métier dans les widgets | ⬜ | |
-| F3 | Contrats de repository dans domain · implémentations dans data · failures mappées une fois (Result/Failure) | ⬜ | |
-| F4 | DI avec composition root unique (get_it) | ⬜ | |
-| F5 | Navigation déclarative + garde de route liée à l'état d'auth (go_router) | ⬜ | |
-| F6 | Tokens en storage sécurisé · refresh automatique concurrence-safe | ⬜ | |
-| F7 | Chaque écran qui charge : loading / empty / error+retry / content distincts | ⬜ | |
-| F8 | ≥1 update optimiste avec rollback · ≥1 transformer d'événement délibéré (debounce search…) | ⬜ | |
-| F9 | Cache puis network pour la liste principale (démarrage offline) | ⬜ | |
-| F10 | Forms validés côté client · erreurs serveur 422 affichées près des champs | ⬜ | |
-| F11 | `bloc_test` pour chaque bloc/cubit avec logique (succès + échec) | ⬜ | |
-| F12 | `flutter analyze` propre (flutter_lints+) · code formaté | ⬜ | |
-| F13 | URL API via `--dart-define`, pas dans le code source | ⬜ | |
+| F1 | Flutter stable · feature-first domain/data/presentation · domain sans Flutter/Dio | ✅ | Flutter 3.50.1 · `core/` + `features/{auth,courses,quizzes}/` en 3 couches |
+| F2 | BLoC/Cubit pour l'état · aucune logique métier dans les widgets | ✅ | AuthBloc, CoursesBloc, QuizzesBloc · widgets = affichage uniquement |
+| F3 | Contrats de repository dans domain · implémentations dans data · failures mappées une fois (Result/Failure) | ✅ | contrats dans `domain/`, `Dio*Repository` dans `data/`, `mapDioError` unique |
+| F4 | DI avec composition root unique (get_it) | ✅ | `core/di/injection.dart` seul point d'enregistrement |
+| F5 | Navigation déclarative + garde de route liée à l'état d'auth (go_router) | ✅ | `redirect()` sur l'état AuthBloc + splash anti-clignotement |
+| F6 | Tokens en storage sécurisé · refresh automatique concurrence-safe | ✅ | Keystore/Keychain + intercepteur à verrou single-flight (1 seul refresh en vol) |
+| F7 | Chaque écran qui charge : loading / empty / error+retry / content distincts | ✅ | 4 états distincts sur courses, quizzes, prise de quiz, login |
+| F8 | ≥1 update optimiste avec rollback · ≥1 transformer d'événement délibéré (debounce search…) | ✅ | join optimiste + rollback testé · `debounceTime(300ms)+switchMap` testé (1 requête pour 3 frappes) |
+| F9 | Cache puis network pour la liste principale (démarrage offline) | ⬜ | **non fait** — à implémenter sur la liste des cours |
+| F10 | Forms validés côté client · erreurs serveur 422 affichées près des champs | ✅ | validate() client + `fieldErrors` serveur injectées sous chaque champ |
+| F11 | `bloc_test` pour chaque bloc/cubit avec logique (succès + échec) | ✅ | **18 tests** (auth 7, courses 6, quizzes 5) dont échecs et rollback |
+| F12 | `flutter analyze` propre (flutter_lints+) · code formaté | ✅ | `flutter analyze`: No issues found · `dart format` OK |
+| F13 | URL API via `--dart-define`, pas dans le code source | ✅ | `ApiConfig.baseUrl = String.fromEnvironment('API_URL')` |
 | F14 | Build release (APK) installé et démontré sur un vrai téléphone | ⬜ | |
 
 ## 3. Pratiques d'équipe (§3.3)
@@ -74,7 +74,7 @@ Légende : `⬜` pas commencé · `🟨` en cours · `✅` fait + testé · `❌
 |---|---|---|---|
 | P1 | Monorepo unique `api/` + `app/` · instructeur invité dès M0 | 🟨 | repo créé |
 | P2 | Branches + PR revues · aucun push direct sur main après M1 | ⬜ | |
-| P3 | CI sur chaque PR : typecheck+tests API · format+analyze+tests app | 🟨 | `.github/workflows/ci.yml` |
+| P3 | CI sur chaque PR : typecheck+tests API · format+analyze+tests app | 🟨 | `.github/workflows/ci.yml` écrit · **jamais exécutée** (aucun remote) |
 | P4 | Tableau d'issues à jour | ⬜ | |
 | P5 | Historique Git montrant la contribution de chacin sur toute la période | ⬜ | |
 
@@ -87,9 +87,9 @@ Légende : `⬜` pas commencé · `🟨` en cours · `✅` fait + testé · `❌
 
 ## 5. Interdits (§3.5) — vérifier avant chaque merge
 
-- ⬜ Aucun backend-as-a-service (Firebase/Supabase/Appwrite) pour les données core
-- ⬜ Aucun state management autre que BLoC/Cubit
-- ⬜ Aucune ligne de code que le groupe ne sait pas expliquer (y compris généré par IA)
+- ✅ Aucun backend-as-a-service (Firebase/Supabase/Appwrite) pour les données core
+- ✅ Aucun state management autre que BLoC/Cubit
+- 🟨 Aucune ligne de code que le groupe ne sait pas expliquer (y compris généré par IA) — relecture + déclaration IA au rapport (§8) en cours
 
 ---
 

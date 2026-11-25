@@ -36,6 +36,7 @@ void main() {
   blocTest<CoursesBloc, CoursesState>(
     'CoursesStarted : loading puis loaded',
     build: () {
+      when(() => repository.cachedCourses()).thenAnswer((_) async => null);
       when(() => repository.fetchMyCourses(page: 1, search: null))
           .thenAnswer((_) async => const Success([math]));
       return CoursesBloc(repository: repository);
@@ -50,6 +51,7 @@ void main() {
   blocTest<CoursesBloc, CoursesState>(
     'aucun cours → CoursesEmpty (distinct de l\'erreur, F7)',
     build: () {
+      when(() => repository.cachedCourses()).thenAnswer((_) async => null);
       when(() => repository.fetchMyCourses(page: 1, search: null))
           .thenAnswer((_) async => const Success([]));
       return CoursesBloc(repository: repository);
@@ -61,6 +63,7 @@ void main() {
   blocTest<CoursesBloc, CoursesState>(
     'échec réseau → CoursesError portant le Failure (F7 : retry possible)',
     build: () {
+      when(() => repository.cachedCourses()).thenAnswer((_) async => null);
       when(() => repository.fetchMyCourses(page: 1, search: null)).thenAnswer(
         (_) async => const Err(
           Failure(type: FailureType.network, message: 'No connection'),
@@ -103,6 +106,7 @@ void main() {
   blocTest<CoursesBloc, CoursesState>(
     'join optimiste : le cours apparaît AVANT la réponse serveur, puis se confirme',
     build: () {
+      when(() => repository.cachedCourses()).thenAnswer((_) async => null);
       when(() => repository.fetchMyCourses(page: 1, search: null))
           .thenAnswer((_) async => const Success([math]));
       when(() => repository.joinByCode('PHY77A'))
@@ -132,6 +136,7 @@ void main() {
   blocTest<CoursesBloc, CoursesState>(
     'join refusé (code invalide) → ROLLBACK à l\'état d\'avant + failure',
     build: () {
+      when(() => repository.cachedCourses()).thenAnswer((_) async => null);
       when(() => repository.fetchMyCourses(page: 1, search: null))
           .thenAnswer((_) async => const Success([math]));
       when(() => repository.joinByCode('BADCODE')).thenAnswer(
@@ -156,4 +161,70 @@ void main() {
           .having((s) => s.joinFailure!.type, 'failure', FailureType.notFound),
     ],
   );
+
+  group('F9 — cache-then-network', () {
+    blocTest<CoursesBloc, CoursesState>(
+      'cache valide → affiché IMMÉDIATEMENT sans spinner (démarrage offline)',
+      build: () {
+        when(() => repository.cachedCourses())
+            .thenAnswer((_) async => const [math]);
+        when(() => repository.fetchMyCourses(page: 1, search: ''))
+            .thenAnswer((_) async => const Success([math]));
+        return CoursesBloc(repository: repository);
+      },
+      act: (bloc) => bloc.add(const CoursesStarted()),
+      expect: () => [
+        // 1. Cache affiché IMMÉDIATEMENT.
+        isA<CoursesLoaded>()
+            .having((s) => s.isFromCache, 'isFromCache', isTrue)
+            .having((s) => s.courses, 'courses', const [math]),
+        // 2. Puis confirmation du réseau (isFromCache false).
+        isA<CoursesLoaded>().having(
+          (s) => s.isFromCache,
+          'isFromCache',
+          isFalse,
+        ),
+      ],
+      verify: (_) => verify(() => repository.cachedCourses()).called(1),
+    );
+
+    blocTest<CoursesBloc, CoursesState>(
+      'réseau KO → on GARDE le cache (utilisable hors ligne)',
+      build: () {
+        when(() => repository.cachedCourses())
+            .thenAnswer((_) async => const [math]);
+        when(() => repository.fetchMyCourses(page: 1, search: '')).thenAnswer(
+          (_) async => const Err(
+            Failure(type: FailureType.network, message: 'No connection'),
+          ),
+        );
+        return CoursesBloc(repository: repository);
+      },
+      act: (bloc) => bloc.add(const CoursesStarted()),
+      expect: () => [
+        isA<CoursesLoaded>().having(
+          (s) => s.isFromCache,
+          'isFromCache',
+          isTrue,
+        ),
+      ],
+    );
+
+    blocTest<CoursesBloc, CoursesState>(
+      'sans cache → comportement normal (spinner → loaded)',
+      build: () {
+        when(() => repository.cachedCourses()).thenAnswer((_) async => null);
+        when(
+          () =>
+              repository.fetchMyCourses(page: 1, search: any(named: 'search')),
+        ).thenAnswer((_) async => const Success([math]));
+        return CoursesBloc(repository: repository);
+      },
+      act: (bloc) => bloc.add(const CoursesStarted()),
+      expect: () => [
+        const CoursesLoading(),
+        const CoursesLoaded(courses: [math]),
+      ],
+    );
+  });
 }

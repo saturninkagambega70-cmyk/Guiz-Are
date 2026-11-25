@@ -35,6 +35,14 @@ class Course extends Equatable {
     studentCount: (json['studentCount'] as num?)?.toInt() ?? 0,
   );
 
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'code': code,
+    'name': name,
+    'description': description,
+    'studentCount': studentCount,
+  };
+
   @override
   List<Object?> get props => [id, code, name, description, studentCount];
 }
@@ -43,6 +51,11 @@ class Course extends Equatable {
 
 abstract interface class CourseRepository {
   Future<Result<List<Course>>> fetchMyCourses({int page = 1, String? search});
+
+  /// F9 — cache local de la dernière liste connue (démarrage offline).
+  /// `null` = jamais chargé. Ne JETTE jamais une Failure : le cache est
+  /// optionnel, son absence n'est pas une erreur.
+  Future<List<Course>?> cachedCourses();
 
   /// C2 — rejoindre avec un code à 6 caractères.
   Future<Result<Course>> joinByCode(String code);
@@ -120,6 +133,7 @@ class CoursesLoaded extends CoursesState {
     this.isJoining = false,
     this.joinFailure,
     this.joinSuccess = false,
+    this.isFromCache = false,
   });
 
   final List<Course> courses;
@@ -130,18 +144,23 @@ class CoursesLoaded extends CoursesState {
   /// True juste après un join réussi, pour fermer la bottom sheet (optimiste géré ci-dessous).
   final bool joinSuccess;
 
+  /// F9 — true quand on affiche la copie locale du cache.
+  final bool isFromCache;
+
   CoursesLoaded copyWith({
     List<Course>? courses,
     String? searchQuery,
     bool? isJoining,
     Failure? joinFailure,
     bool? joinSuccess,
+    bool? isFromCache,
   }) => CoursesLoaded(
     courses: courses ?? this.courses,
     searchQuery: searchQuery ?? this.searchQuery,
     isJoining: isJoining ?? this.isJoining,
     joinFailure: joinFailure,
     joinSuccess: joinSuccess ?? this.joinSuccess,
+    isFromCache: isFromCache ?? this.isFromCache,
   );
 
   @override
@@ -151,6 +170,7 @@ class CoursesLoaded extends CoursesState {
     isJoining,
     joinFailure,
     joinSuccess,
+    isFromCache,
   ];
 }
 
@@ -174,10 +194,31 @@ class CoursesBloc extends Bloc<CoursesEvent, CoursesState> {
 
   final CourseRepository repository;
 
+  /// F9 — cache puis network : on affiche la copie locale S'IL faut (plus
+  /// rapide, plus fiiable offline), puis le réseau confirme ou rafraîchit.
+  /// En échec réseau, on GARDE le cache.
   Future<void> _onStarted(
     CoursesStarted event,
     Emitter<CoursesState> emit,
   ) async {
+    final cached = await repository.cachedCourses();
+
+    if (cached != null && cached.isNotEmpty) {
+      // 1. Affichage immédiat depuis le cache (pas de spinner).
+      emit(CoursesLoaded(courses: cached, isFromCache: true));
+
+      // 2. Puis le réseau : échec → on GARDE le cache ; succès → la vérité.
+      final result = await repository.fetchMyCourses(search: '');
+      result.fold(
+        (_) => emit(CoursesLoaded(courses: cached, isFromCache: true)),
+        (fresh) => emit(
+          fresh.isEmpty ? const CoursesEmpty() : CoursesLoaded(courses: fresh),
+        ),
+      );
+      return;
+    }
+
+    // Rien en cache : comportement normal (spinner → loaded/empty/error).
     emit(const CoursesLoading());
     await _load(emit, query: '');
   }

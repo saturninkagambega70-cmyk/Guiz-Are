@@ -6,6 +6,7 @@ library;
 
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/auth/data/auth_repository_impl.dart';
 import '../../features/auth/domain/auth_repository.dart';
@@ -26,6 +27,7 @@ class InjectionOverrides {
   final AuthRepository? authRepository;
   final CourseRepository? courseRepository;
   final QuizRepository? quizRepository;
+  final SharedPreferences? prefs;
 
   const InjectionOverrides({
     this.tokenStorage,
@@ -33,6 +35,7 @@ class InjectionOverrides {
     this.authRepository,
     this.courseRepository,
     this.quizRepository,
+    this.prefs,
   });
 }
 
@@ -52,7 +55,20 @@ void configureDependencies({
   getIt.registerSingleton<TokenStorage>(
     overrides.tokenStorage ?? SecureTokenStorage(),
   );
+  // F9 : SharedPreferences pour le cache de listes (pas de secrets).
+  final prefsFuture = overrides.prefs != null
+      ? Future.value(overrides.prefs!)
+      : SharedPreferences.getInstance();
+  getIt.registerSingletonAsync<SharedPreferences>(() => prefsFuture);
 
+  _finishDeps(overrides, onSessionExpired);
+}
+
+/// À appeler une fois les dépendances synchronisées (DIO + Storage accessibles).
+void _finishDeps(
+  InjectionOverrides overrides,
+  void Function()? onSessionExpired,
+) {
   // --- Dio + intercepteur de refresh (F6) ---
   final dio =
       overrides.dio ??
@@ -75,7 +91,11 @@ void configureDependencies({
         DioAuthRepository(dio: dio, tokenStorage: getIt<TokenStorage>()),
   );
   getIt.registerSingleton<CourseRepository>(
-    overrides.courseRepository ?? DioCourseRepository(dio: dio),
+    overrides.courseRepository ??
+        DioCourseRepository(
+          dio: dio,
+          prefs: getIt.getAsync<SharedPreferences>(),
+        ),
   );
   getIt.registerSingleton<QuizRepository>(
     overrides.quizRepository ?? DioQuizRepository(dio: dio),

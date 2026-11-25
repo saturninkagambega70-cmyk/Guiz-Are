@@ -6,6 +6,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:quizarena/core/di/injection.dart';
 import 'package:quizarena/core/network/token_storage.dart';
 import 'package:quizarena/features/auth/presentation/auth_bloc.dart';
@@ -16,8 +17,12 @@ void main() {
     tester,
   ) async {
     await resetDependencies();
+    SharedPreferences.setMockInitialValues({});
     configureDependencies(
-      overrides: InjectionOverrides(tokenStorage: InMemoryTokenStorage()),
+      overrides: InjectionOverrides(
+        tokenStorage: InMemoryTokenStorage(),
+        prefs: await SharedPreferences.getInstance(),
+      ),
     );
     getIt<AuthBloc>().add(const AuthStarted());
 
