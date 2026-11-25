@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<title>QuizArena — Design & Architecture (M1)</title>
+<style>
+ body { font-family: "Segoe UI", sans-serif; line-height: 1.5; max-width: 780px; margin: 0 auto; padding: 2rem; color:#222; }
+ h1 { color:#1a237e; border-bottom: 3px solid #3f51b5; } h2 { color:#3f51b5; border-bottom:1px solid #ccc; }
+ table { border-collapse: collapse; width:100%; margin: 1rem 0; font-size:0.9rem;}
+ td, th { border:1px solid #ddd; padding: 0.4rem 0.6rem; text-align:left; }
+ code { background:#f3f3f3; padding:0.1rem 0.3rem; border-radius:3px; }
+ .cards { display:flex; flex-wrap:wrap; gap:0.8rem;}
+ .card { border:1px solid #ccc; border-radius:8px; padding:0.8rem 1.2rem; font-size:0.9rem; min-width:200px; }
+ .tab { display:inline-block; width:26px; height:26px; border-radius:50%; text-align:center; line-height:26px; color:#fff; margin-right:0.6rem;}
+ ul li { margin:0.3rem 0; }
+ .small { font-size:0.8rem; color:#555; }
+</style>
+</head>
+<body>
+
+<h1>QuizArena — Methode, Etude de conception & Architecture</h1>
+<p><b>Sujet T17 — Advanced Mobile Development. M1 — fin S2 (design.pdf 6-10 p).</b><br>
+Résumé des livrables : user stories, modèle de données, table d'endpoints, wireframes, diagrammes, plan de mise en œuvre.</p>
+
+<h2>1. User stories (format INVEST, priorité M0 → M4)</h2>
+<ul>
+ <li><strong>US-001 (P0, M0)</strong> En tant que prof, je veux créer un quiz (titre, durée, questions MCQ) pour le publier dans un cours.</li>
+ <li><strong>US-002 (P0, M0)</strong> En tant que student, je veux rejoindre un cours par code.</li>
+ <li><strong>US-003 (P0, M0)</strong> En tant que student, je veux passer un quiz une seule fois (R3) — notation serveur (C4).</li>
+ <li><strong>US-004 (P0, M2)</strong> En tant que student, je veux voir mon score + corrections (R1, C5).</li>
+ <li><strong>US-005 (P0, M2)</strong> En tant que prof, je veux voir le leaderboard d'un quiz (C6).</li>
+ <li><strong>US-006 (P1, M2)</strong> Cache-then-network : démarrage possible hors ligne (F9).</li>
+ <li><strong>US-007 (P1, M3)</strong> Validations client + erreurs serveur par champ (F10).</li>
+ <li><strong>US-008 (P2, M4)</strong> Quiz en direct (WebSocket/SSE, AD1) — un changement opéré par un utilisateur apparaît sur l'autre appareil.</li>
+ <li><strong>US-009 (P2, M4)</strong> Deploiement HTTPS + APK (A14, F14) +livrables M4.</li>
+</ul>
+
+<h2>2. Model de données (MongoDB, mongoose)</h2>
+<table>
+ <tr><th>Ressource</th><th>Champs clés</th><th>Indexes (A10)</th></tr>
+ <tr><td>User</td><td>email(u), displayName, role, passwordHash, isDeleted</td><td>email unique, role, createdAt desc</td></tr>
+ <tr><td>Course</td><td>code(u), name, description, teacherId, studentIds[], isPublic</td><td>code unique, teacherId, courseId asc</td></tr>
+ <tr><td>Quiz</td><td>courseId, teacherId, title, timeLimitSeconds, allowMultipleAttempts, status, deadlineAt(AD1), questionCount, totalPoints</td><td>courseId 1 status 1, teacherId, createdAt desc, status desc (A10)</td></tr>
+ <tr><td>Question</td><td>quizId, text, choices[], correctIndex (select:false R1), points, order</td><td>quizId 1 order 1, quizId 1 (teacher read select:+correctIndex)</td></tr>
+ <tr><td>Attempt</td><td>quizId, courseId, studentId, attemptIndex(unique r3), status, startedAt, deadlineAt, answers[], perQuestion[], score, maxScore, submittedAt</td><td>quizId 1 studentId 1, unique (quizId, studentId, attemptIndex)</td></tr>
+ <tr><td>Session</td><td>userId, accessTokenHash, refreshTokenHash, expiresAt, createdAt, revokedAt</td><td>userId, expiresAt</td></tr>
+ <tr><td>LiveRooms (AD1, memoire)</td><td>students Map<socket, id>, teachers Set, submissions[], deadlineAt</td><td>— (memoire, pas en base)</td></tr>
+</table>
+
+<h2>3. Table d'endpoints (voir README.md, 24 routes, A13)</h2>
+<ul>
+ <li><code>/auth/register /login /refresh /logout /me</code> (public + auth)</li>
+ <li><code>/courses</code> POST(teacher), GET(member, search), <code>/courses/join</code>(student), <code>/courses/:id</code>, <code>/courses/:id/students</code>, <code>/courses/:id/leave</code></li>
+ <li><code>/quizzes</code> POST(teacher), GET(member), PATCH(teacher,owner), DELETE(teacher,owner), <code>/quizzes/by-course/:courseId</code>, <code>/quizzes/:id/questions</code> CRUD, <code>/quizzes/:id/attempts</code>, <code>/quizzes/:id/leaderboard</code>, <code>/quizzes/:id/stats</code></li>
+ <li><code>/attempts</code> GET(auth), GET/POST/GET(:id/results) — soumission sur <code>/attempts/:id/submit</code></li>
+ <li><code>/live</code> — Admin WebSocket <code>/ws/live/:quizId</code> + <code>/quizzes/:id/live/start|end|state</code> (AD1)</li>
+</ul>
+
+<h2>4. Architecture (Clean Architecture app, 3 couches + services)</h2>
+<div class="cards">
+ <div class="card" style="border:2px solid #1a237e"><b>Domain (Dart)</b><br>Entites, contrats repository, Result/Failure<br><small>aucun Flutter/Dio</small></div>
+ <div class="card"><b>Data</b><br>DioAuthRepository, DioCourseRepository, DioQuizRepository<br><small>mapDioError unique (F3)</small></div>
+ <div class="card"><b>Presentation</b><br>AuthBloc, CoursesBloc, QuizzesBloc, LiveQuizBloc<br><small>bloc_test (F11)</small></div>
+</div>
+<h2>5. Diagramme de flux (Algorithme de registre vs getIt)</h2>
+<pre style="background:#f8f8f8; padding:0.8rem; overflow:auto; font-size:0.8rem;">
+configureDependencies()  ← point unique (F4)
+  getIt&lt;TokenStorage&gt;()   ← SecureTokenStorage (Keystore/Keychain, F6)
+  getIt&lt;SharedPreferences&gt;() ← F9 caches
+  getIt&lt;Dio&gt;()            ← createApiDio + AuthInterceptor (refresh single-flight, F6)
+  getIt&lt;AuthRepository&gt;() ← DioAuthRepository (mapDioError)
+  getIt&lt;CourseRepository&gt;(), getIt&lt;QuizRepository&gt;()
+  getIt&lt;AuthBloc&gt;()         ← AuthStarted restoreSession
+runApp(MultiBlocProvider) ← Auth/Courses/Quizzes + go_router (F5)
+</pre>
+
+<h2>6. Diagramme de sequence (NOTATION - C4)</h2>
+<pre style="background:#f8f8f8; padding:0.8rem; overflow:auto; font-size:0.8rem;">
+student POST /attempts/:id/submit (R1 : answers sans bonne reponse)
+  serveur: deadlineAt passé ? 0 points : note par question
+  serveur: status graded, score, perQuestion[] (correctIndex R1 <b>après soumission</b>)
+  serveur: HTTP 200 {result: {score, maxScore, perQuestion[]}}
+student GET /attempts/:id/results → perQuestion[] {yourAnswer, correct, earned}
+teacher GET /quizzes/:id/stats → averages par question + distribution
+</pre>
+
+<h2>7. Phase par phase (plan J302 / J306 / J308 / S8)</h2>
+<table>
+ <tr><th>Phase</th><th>Livrables</th></tr>
+ <tr><td>M0</td><td>repo, skeleton Flutter (skeleton user), matrice REQUIREMENTS</td></tr>
+ <tr><td>M1</td><td>design.pdf (ce doc), README Table d'endpoints</td></tr>
+ <tr><td>M2</td><td>API auth, 4 resources, deploy (A14), seed (M2), tests green (33 API)</td></tr>
+ <tr><td>M3</td><td>App Flutter auth + listes (F1-F13) — 18 bloc_tests</td></tr>
+ <tr><td>M4</td><td>Live (AD1), F9, docs (report.pdf, slides.pdf, screenshots), tag v1.0.0</td></tr>
+</table>
+
+<h2>8. Regles de competence / Declarations IA (article 8)</h2>
+<ul><li>Choix du projet approuvé.</li>
+<li>IA tout generateurs de code declarent au rapport.</li>
+<li>Sources : project_book.pdf (Dr Lebian W. NIKIEMA).</li></ul>
+
+<footer style="margin-top:2rem; color:#777; font-size:0.8rem">QuizArena — Matrice traceabilitee (REQUIREMENTS.md, A/F/P/C/R/AD)</footer>
+</body>
+</html>

@@ -20,7 +20,7 @@
 - Deployed API: _TODO (M2)_
 - Release APK (v1.0.0): _TODO (M4)_
 - Demo video (≤3 min): _TODO (M4)_
-- Design document: [`docs/design.pdf`](docs/design.pdf) _TODO (M1)_
+- Design document: [`docs/design.pdf`](docs/design.pdf) ✅ (M1 — user stories, modèle, architecture, diagrammes)
 
 ## Run everything locally in under 10 minutes
 
