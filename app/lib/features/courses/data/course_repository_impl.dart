@@ -126,4 +126,15 @@ class DioCourseRepository implements CourseRepository {
       return Err(mapDioError(e));
     }
   }
+
+  @override
+  Future<Result<Course>> getById(String courseId) async {
+    try {
+      final res = await dio.get<dynamic>('/courses/$courseId');
+      final body = res.data as Map<String, dynamic>;
+      return Success(Course.fromJson(body['course'] as Map<String, dynamic>));
+    } catch (e) {
+      return Err(mapDioError(e));
+    }
+  }
 }

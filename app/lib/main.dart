@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
+import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/auth_bloc.dart';
 import 'features/courses/presentation/courses_bloc.dart';
 import 'features/quizzes/presentation/quizzes_bloc.dart';
@@ -57,10 +58,11 @@ class _QuizArenaAppState extends State<QuizArenaApp> {
       child: MaterialApp.router(
         title: 'QuizArena',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-          useMaterial3: true,
-        ),
+        // Thème QuizArena (voir core/theme/) : jetons uniques, Lato,
+        // angles à 0, bordures 3px et corps de texte ≥ 18px.
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: ThemeMode.system,
         routerConfig: _router,
       ),
     );

@@ -18,9 +18,9 @@ library;
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:cookie_jar/cookie_jar.dart';
-import 'package:flutter/foundation.dart';
-
 import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 
 import '../config/api_config.dart';
 import 'token_storage.dart';
@@ -108,7 +108,8 @@ class AuthInterceptor extends Interceptor {
 /// Fabrique le client Dio de l'application.
 ///
 /// [refreshSession] est fourni par le repository d'authentification : il appelle
-/// POST /auth/refresh (le cookie httpOnly part automatiquement, `credentials` ci-dessous).
+/// POST /auth/refresh. Le cookie httpOnly `qa_refresh` part automatiquement grâce
+/// au `CookieManager` installé plus bas (mobile) — l'API ne lit QUE ce cookie.
 Dio createApiDio({
   required TokenStorage tokenStorage,
   required Future<void> Function() refreshSession,
@@ -120,9 +121,9 @@ Dio createApiDio({
       baseUrl: baseUrl ?? ApiConfig.baseUrl,
       connectTimeout: ApiConfig.connectTimeout,
       receiveTimeout: ApiConfig.receiveTimeout,
-      // Le refresh token est un cookie httpOnly : il faut l'envoyer explicitement.
-      // Sur mobile (non-web) Dio l'envoie via le cookie jar platforme si configuré ;
-      // ici on s'appuie sur le fait que l'API accepte aussi l'en-tête pour les app mobiles.
+      // Le refresh token est un cookie httpOnly `qa_refresh` : l'API /auth/refresh
+      // ne lit QUE `req.cookies` (jamais un header ni un body). Il est donc
+      // transporté par le CookieManager installé plus bas — obligatoire sur mobile.
       contentType: 'application/json',
       headers: {'Accept': 'application/json'},
     ),
@@ -140,12 +141,15 @@ Dio createApiDio({
   // Le refresh token est un cookie httpOnly posé par l'API : sans ce manager,
   // Dio ne l'enverrait jamais sur /auth/refresh et le rafraîchissement échouerait
   // toujours en 401 sur mobile.
-  dio.interceptors.add(
-    CookieManager(
-      PersistCookieJar(
-        storage: FileStorage('${Directory.systemTemp.path}/.qa_cookies'),
-      ),
-    ),
-  );
+  // Note web : `dio_cookie_manager` v3.5 pose un assert `!kIsWeb` (cf. cookie_mgr.dart),
+  // donc ce manager est ajouté UNIQUEMENT hors web. Sur web, le navigateur gère lui-même
+  // ses cookies : en cross-origin il faudra en plus `withCredentials: true` sur ce Dio —
+  // l'API s'y attend déjà (`credentials: true` dans son CORS) — sinon le cookie
+  // qa_refresh ne partira jamais et le refresh échouera dès l'expiration de l'access token.
+  if (!kIsWeb) {
+    dio.interceptors.add(
+      CookieManager(PersistCookieJar(storage: FileStorage('${Directory.systemTemp.path}/.qa_cookies'))),
+    );
+  }
   return dio;
 }

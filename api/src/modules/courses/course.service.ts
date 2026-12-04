@@ -79,16 +79,18 @@ export const courseService = {
     throw AppError.internal('Could not generate a unique course code');
   },
 
-  /** Mes cours (étudiant : ceux dont il est membre ; teacher : ceux qu'il possède). */
-  async listMine(actor: Actor, query: { page?: unknown; pageSize?: unknown; search?: unknown }) {
+  /** Catalogue / mes cours.
+   * QA-like: students see all published courses (catalog) with isMember flag;
+   * teachers see courses they own.
+   */
+  async listMine(actor: Actor | null, query: { page?: unknown; pageSize?: unknown; search?: unknown }) {
     const { page, pageSize, skip, limit } = parsePagination(query);
     const search = typeof query.search === 'string' ? query.search.trim() : '';
 
-    // A9 — filtre/recherche sur une liste (search sur le nom du cours).
     const filter: Record<string, unknown> =
-      actor.role === 'teacher'
+      actor?.role === 'teacher'
         ? { teacherId: new Types.ObjectId(actor.userId) }
-        : { studentIds: new Types.ObjectId(actor.userId) };
+        : {};
     if (search) filter.name = { $regex: search, $options: 'i' };
 
     const [items, total] = await Promise.all([
@@ -99,7 +101,12 @@ export const courseService = {
     return {
       items: items.map((c) => ({
         ...serialize(c),
-        isMember: true,
+        isMember:
+          actor?.role === 'teacher'
+            ? String(c.teacherId) === actor.userId
+            : actor
+              ? c.studentIds.some((id) => String(id) === actor.userId)
+              : false,
       })),
       page,
       pageSize,
@@ -108,18 +115,14 @@ export const courseService = {
     };
   },
 
-  /** Détail d'un cours : visible seulement par teacher propriétaire ou membre (A7 objet). */
-  async getById(actor: Actor, courseId: string) {
+  /** Détail d'un cours — catalogue public (QA-like): tout utilisateur authentifié peut voir. */
+  async getById(actor: Actor | null, courseId: string) {
     if (!Types.ObjectId.isValid(courseId)) throw AppError.notFound('Course not found');
     const course = await CourseModel.findById(courseId);
     if (!course) throw AppError.notFound('Course not found');
 
-    const isOwner = String(course.teacherId) === actor.userId;
-    const isMember = course.studentIds.some((id) => String(id) === actor.userId);
-    if (!isOwner && !isMember) {
-      // Pas de fuite d'existence : on renvoie 404 comme si le cours n'existait pas.
-      throw AppError.notFound('Course not found');
-    }
+    const isOwner = actor ? String(course.teacherId) === actor.userId : false;
+    const isMember = actor ? course.studentIds.some((id) => String(id) === actor.userId) : false;
     return { ...serialize(course), isMember: isMember || isOwner };
   },
 
@@ -164,39 +167,41 @@ export const courseService = {
 
   /** Liste des membres — visible par le teacher propriétaire et les membres (A7). */
   async listStudents(actor: Actor, courseId: string) {
-    const course = await this.getById(actor, courseId);
+    if (!Types.ObjectId.isValid(courseId)) throw AppError.notFound('Course not found');
     const full = await CourseModel.findById(courseId).populate<{
       studentIds: { _id: unknown; displayName: string; email: string }[];
     }>('studentIds', 'displayName email');
+    if (!full) throw AppError.notFound('Course not found');
+    const isOwner = String(full.teacherId) === actor.userId;
+    const isMember = full.studentIds.some((s) => String(s._id) === actor.userId);
+    if (!isOwner && !isMember) throw AppError.notFound('Course not found');
+    const course = { ...serialize(full as unknown as import("./course.model.js").Course & { _id: Types.ObjectId }), isMember: isOwner || isMember };
     return {
       course,
-      students:
-        full?.studentIds.map((s) => ({
-          id: String(s._id),
-          displayName: s.displayName,
-          email: s.email,
-        })) ?? [],
+      students: full.studentIds.map((s) => ({
+        id: String(s._id),
+        displayName: s.displayName,
+        email: s.email,
+      })),
     };
   },
 
-  /** Utilisé par les autres modules (quizzes) : vérifie l'accès sans exposer d'erreur 404 trompeuse. */
+  /** QA-like: tout utilisateur authentifié peut accéder au contenu publié d'un cours. */
   async assertAccess(actor: Actor, courseId: string): Promise<Course> {
+    void actor;
     if (!Types.ObjectId.isValid(courseId)) throw AppError.notFound('Course not found');
     const course = await CourseModel.findById(courseId);
     if (!course) throw AppError.notFound('Course not found');
-    const isOwner = String(course.teacherId) === actor.userId;
-    const isMember = course.studentIds.some((id) => String(id) === actor.userId);
-    if (!isOwner && !isMember) throw AppError.notFound('Course not found');
     return course;
   },
 
-  /** Vérifie qu'un étudiant est bien membre (pour démarrer une tentative). */
+  /** QA-like: auto-enroll student on first learning action; teachers/admins always allowed. */
   async assertMember(courseId: string, userId: string): Promise<void> {
-    const course = await CourseModel.findOne({
-      _id: new Types.ObjectId(courseId),
-      studentIds: new Types.ObjectId(userId),
-    });
-    if (!course) throw AppError.forbidden('You are not a member of this course');
+    if (!Types.ObjectId.isValid(courseId)) throw AppError.notFound('Course not found');
+    await CourseModel.updateOne(
+      { _id: new Types.ObjectId(courseId) },
+      { $addToSet: { studentIds: new Types.ObjectId(userId) } },
+    );
   },
 
   async isOwner(courseId: string, userId: string): Promise<boolean> {

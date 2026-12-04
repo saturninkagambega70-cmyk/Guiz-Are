@@ -16,6 +16,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/error/failure.dart';
+import '../../../core/theme/app_colors.dart';
 import 'quizzes_bloc.dart';
 
 class QuizTakePage extends StatefulWidget {
@@ -256,7 +257,7 @@ class _ResultView extends StatelessWidget {
                   Icon(
                     passed ? Icons.celebration : Icons.sentiment_dissatisfied,
                     size: 64,
-                    color: passed ? Colors.green : Colors.orange,
+                    color: passed ? AppAccentSecondary.green : AppColors.warning,
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -286,8 +287,8 @@ class _ResultView extends StatelessWidget {
                     ? Icons.check_circle
                     : Icons.cancel,
                 color: result.perQuestion[i].isCorrect
-                    ? Colors.green
-                    : Colors.red,
+                    ? AppAccentSecondary.green
+                    : AppColors.danger,
               ),
               title: Text('Question ${i + 1}'),
               subtitle: Text(

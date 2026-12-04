@@ -4,16 +4,15 @@
  */
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireAuth, requireRole } from '../../core/authMiddleware.js';
+import { optionalAuth, requireAuth, requireRole } from '../../core/authMiddleware.js';
 import { validate } from '../../core/validate.js';
 import { param } from '../../core/http.js';
 import { quizService, type Actor } from './quiz.service.js';
 
 const router = Router();
 export const attemptRouter = Router();
-router.use(requireAuth);
-
 const actorOf = (req: { auth?: Actor }): Actor => req.auth!;
+const optionalActor = (req: { auth?: Actor }): Actor | null => req.auth ?? null;
 
 const paginationQuery = z.object({
   page: z.coerce.number().int().min(1).optional(),
@@ -24,6 +23,7 @@ const createQuizSchema = z.object({
   courseId: z.string().min(24).max(24),
   title: z.string().trim().min(2).max(120),
   description: z.string().trim().max(1000).optional(),
+  section: z.string().trim().min(1).max(120).optional(),
   timeLimitSeconds: z.coerce.number().int().min(10).max(7200),
   allowMultipleAttempts: z.boolean().optional(),
   opensAt: z.string().datetime().nullable().optional(),
@@ -34,6 +34,7 @@ const patchQuizSchema = z
   .object({
     title: z.string().trim().min(2).max(120).optional(),
     description: z.string().trim().max(1000).optional(),
+    section: z.string().trim().min(1).max(120).optional(),
     timeLimitSeconds: z.coerce.number().int().min(10).max(7200).optional(),
     allowMultipleAttempts: z.boolean().optional(),
     status: z.enum(['draft', 'published', 'closed']).optional(),
@@ -64,6 +65,7 @@ const submitSchema = z.object({
 
 router.post(
   '/',
+  requireAuth,
   requireRole('teacher'),
   validate('body', createQuizSchema),
   async (req, res, next) => {
@@ -75,11 +77,11 @@ router.post(
   },
 );
 
-router.get('/by-course/:courseId', validate('query', paginationQuery), async (req, res, next) => {
+router.get('/by-course/:courseId', optionalAuth, validate('query', paginationQuery), async (req, res, next) => {
   try {
-    const actor = actorOf(req);
+    const actor = optionalActor(req);
     const result =
-      actor.role === 'teacher'
+      actor?.role === 'teacher'
         ? await quizService.listForTeacher(actor, param(req, 'courseId'), req.query)
         : await quizService.listForStudent(actor, param(req, 'courseId'), req.query);
     res.json(result);
@@ -90,6 +92,7 @@ router.get('/by-course/:courseId', validate('query', paginationQuery), async (re
 
 router.patch(
   '/:id',
+  requireAuth,
   requireRole('teacher'),
   validate('body', patchQuizSchema),
   async (req, res, next) => {
@@ -101,7 +104,7 @@ router.patch(
   },
 );
 
-router.delete('/:id', requireRole('teacher'), async (req, res, next) => {
+router.delete('/:id', requireAuth, requireRole('teacher'), async (req, res, next) => {
   try {
     res.json(await quizService.deleteQuiz(actorOf(req), param(req, 'id')));
   } catch (err) {
@@ -112,6 +115,7 @@ router.delete('/:id', requireRole('teacher'), async (req, res, next) => {
 // Questions — le TEACHER voit les correctIndex, l'élève jamais (R1).
 router.post(
   '/:id/questions',
+  requireAuth,
   requireRole('teacher'),
   validate('body', questionSchema),
   async (req, res, next) => {
@@ -125,7 +129,7 @@ router.post(
   },
 );
 
-router.get('/:id/questions', requireRole('teacher'), async (req, res, next) => {
+router.get('/:id/questions', requireAuth, requireRole('teacher'), async (req, res, next) => {
   try {
     res.json(await quizService.listQuestionsForTeacher(actorOf(req), param(req, 'id')));
   } catch (err) {
@@ -133,7 +137,7 @@ router.get('/:id/questions', requireRole('teacher'), async (req, res, next) => {
   }
 });
 
-router.delete('/:id/questions/:questionId', requireRole('teacher'), async (req, res, next) => {
+router.delete('/:id/questions/:questionId', requireAuth, requireRole('teacher'), async (req, res, next) => {
   try {
     res.json(
       await quizService.removeQuestion(actorOf(req), param(req, 'id'), param(req, 'questionId')),
@@ -145,7 +149,7 @@ router.delete('/:id/questions/:questionId', requireRole('teacher'), async (req, 
 
 // ------------------------------------------------------- TENTATIVES (C3, R2, R3)
 
-router.post('/:id/attempts', requireRole('student'), async (req, res, next) => {
+router.post('/:id/attempts', requireAuth, requireRole('student'), async (req, res, next) => {
   try {
     res.status(201).json(await quizService.startAttempt(actorOf(req), param(req, 'id')));
   } catch (err) {
@@ -154,7 +158,7 @@ router.post('/:id/attempts', requireRole('student'), async (req, res, next) => {
 });
 
 // C6 — leaderboard (étudiant membre du cours ou teacher propriétaire)
-router.get('/:id/leaderboard', async (req, res, next) => {
+router.get('/:id/leaderboard', requireAuth, async (req, res, next) => {
   try {
     res.json(await quizService.leaderboard(actorOf(req), param(req, 'id')));
   } catch (err) {
@@ -163,7 +167,7 @@ router.get('/:id/leaderboard', async (req, res, next) => {
 });
 
 // C5 — statistiques par question (teacher)
-router.get('/:id/stats', requireRole('teacher'), async (req, res, next) => {
+router.get('/:id/stats', requireAuth, requireRole('teacher'), async (req, res, next) => {
   try {
     res.json(await quizService.questionStats(actorOf(req), param(req, 'id')));
   } catch (err) {

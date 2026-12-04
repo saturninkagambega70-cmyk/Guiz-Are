@@ -1,12 +1,15 @@
-# This file configures the analyzer, which statically analyzes Dart code to
-# check for errors, warnings, and lints.
+# Configuration de l'analyseur — style QuizArena.
 #
-# The issues identified by the analyzer are surfaced in the UI of Dart-enabled
-# IDEs (https://dart.dev/tools#ides-and-editors). The analyzer can also be
-# invoked from the command line by running `flutter analyze`.
+# Chez QuizArena, le linter est le gardien du style : « In most cases, our
+# linter will warn of any formatting which goes against this codebase's
+# preferred practice. » (contribute.quizarena.dev/codebase-best-practices)
+#
+# Deux blocs, volontairement :
+#   1. les règles ACTIVES — `flutter analyze` doit y être vert ;
+#   2. les règles À ACTIVER — encore des violations hors de l'échantillon
+#      traité ; on les ouvrira en même temps que la généralisation du style,
+#      en nettoyant le code au passage.
 
-# The following line activates a set of recommended lints for Flutter apps,
-# packages, and plugins designed to encourage good coding practices.
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
@@ -14,21 +17,39 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    - web/**
+  errors:
+    # Une fuite de TODO/FIXME n'est pas une erreur d'exécution, mais elle doit
+    # rester visible : on la remonte en avertissement explicite.
+    todo: warning
+    hack: warning
 
 linter:
-  # The lint rules applied to this project can be customized in the
-  # section below to disable rules from the `package:flutter_lints/flutter.yaml`
-  # included above or to enable additional rules. A list of all available lints
-  # and their documentation is published at https://dart.dev/lints.
-  #
-  # Instead of disabling a lint rule for the entire project in the
-  # section below, it can also be suppressed for a single line of code
-  # or a specific dart file by using the `// ignore: name_of_lint` and
-  # `// ignore_for_file: name_of_lint` syntax on the line or in the file
-  # producing the lint.
   rules:
-    # avoid_print: false  # Uncomment to disable the `avoid_print` rule
-    # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
+    # ---------------------------------------------------------------- Formatage
+    - prefer_single_quotes
+    - sort_child_properties_last
 
-# Additional information about this file can be found at
-# https://dart.dev/guides/language/analysis-options
+    # ------------------------------------------------------- Lisibilité / clarté
+    - always_declare_return_types
+    - prefer_final_locals
+    - prefer_const_declarations
+
+    # ------------------------------------------------------------- Robustesse
+    - avoid_print
+    - avoid_web_libraries_in_flutter
+    - no_duplicate_case_values
+    - prefer_is_empty
+    - prefer_is_not_empty
+    - avoid_types_as_parameter_names
+    - camel_case_extensions
+
+    # --------------------------------------------------- À activer (voir plus haut)
+    # - avoid_redundant_argument_values  # ~30 violations (tests, blocs)
+    # - directives_ordering              # ~8 fichiers à réordonner
+    # - sort_pub_dependencies            # pubspec.yaml
+    # - prefer_const_constructors        # ~8 occurrences
+    # - unnecessary_lambdas              # 1 occurrence
+    # - unnecessary_null_checks          # 2 occurrences (app_router)
+    # - use_super_parameters
+    # - curly_braces_in_flow_control_structures

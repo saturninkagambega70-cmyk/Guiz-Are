@@ -11,6 +11,9 @@ import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './core/errorHandler.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { certificateRoutes } from './modules/certificates/certificate.routes.js';
+import { challengeRoutes } from './modules/challenges/challenge.routes.js';
+import { lessonRoutes } from './modules/lessons/lesson.routes.js';
 import { courseRoutes } from './modules/courses/course.routes.js';
 import { attemptRouter, quizRoutes } from './modules/quizzes/quiz.routes.js';
 import { liveRoutes } from './modules/live/live.routes.js';
@@ -64,6 +67,9 @@ export function createApp(config: AppConfig = {}): Express {
 
   // Ressources métier — toutes protégées par requireAuth monté dans chaque routeur.
   app.use('/courses', courseRoutes);
+  app.use('/certificates', certificateRoutes);
+  app.use('/challenges', challengeRoutes);
+  app.use('/lessons', lessonRoutes);
   app.use('/quizzes', quizRoutes);
   app.use('/attempts', attemptRouter);
   // AD1 — Live quiz (temps réel via WebSocket)

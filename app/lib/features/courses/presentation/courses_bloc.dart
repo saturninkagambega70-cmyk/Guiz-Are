@@ -64,6 +64,8 @@ abstract interface class CourseRepository {
     required String name,
     required String? description,
   });
+
+  Future<Result<Course>> getById(String courseId);
 }
 
 // ------------------------------------------------------------------ Events

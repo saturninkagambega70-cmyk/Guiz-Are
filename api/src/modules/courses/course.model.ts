@@ -11,6 +11,8 @@ export interface Course {
   description: string;
   teacherId: Types.ObjectId; // propriétaire (A7 : seul le teacher propriétaire administre)
   studentIds: Types.ObjectId[]; // membres du cours
+  /** Minimum score ratio (0-100) required on each published quiz to earn a certificate. */
+  passThreshold: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +32,7 @@ const courseSchema = new Schema<Course>(
     description: { type: String, default: '', maxlength: 500 },
     teacherId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     studentIds: [{ type: Schema.Types.ObjectId, ref: 'User', index: true }],
+    passThreshold: { type: Number, default: 70, min: 1, max: 100 },
   },
   {
     timestamps: true,

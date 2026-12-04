@@ -11,6 +11,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/auth/data/auth_repository_impl.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/presentation/auth_bloc.dart';
+import '../../features/challenges/data/challenge_repository_impl.dart';
+import '../../features/lessons/data/lesson_repository.dart';
+import '../../features/challenges/presentation/challenges_bloc.dart';
 import '../../features/courses/data/course_repository_impl.dart';
 import '../../features/courses/presentation/courses_bloc.dart';
 import '../../features/quizzes/data/quiz_repository_impl.dart';
@@ -99,6 +102,12 @@ void _finishDeps(
   );
   getIt.registerSingleton<QuizRepository>(
     overrides.quizRepository ?? DioQuizRepository(dio: dio),
+  );
+  getIt.registerSingleton<ChallengeRepository>(
+    DioChallengeRepository(dio: dio),
+  );
+  getIt.registerSingleton<LessonRepository>(
+    DioLessonRepository(dio: dio),
   );
 
   // --- Blocs (singletons : un seul état de session par app) ---

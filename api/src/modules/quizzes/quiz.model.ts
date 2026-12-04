@@ -54,6 +54,7 @@ export interface Quiz {
   teacherId: Types.ObjectId; // dupliqué pour une autorisation objet simple et rapide (A7)
   title: string;
   description: string;
+  section: string;
   status: QuizStatus;
   /** AD1 — deadline du live (calculée serveur). Only set when status === 'live'. */
   deadlineAt: Date | null;
@@ -76,6 +77,7 @@ const quizSchema = new Schema<Quiz>(
     teacherId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, default: '', maxlength: 1000 },
+    section: { type: String, default: 'Part 1', trim: true, maxlength: 120 },
     status: { type: String, enum: ['draft', 'published', 'closed', 'live'], default: 'draft' },
     deadlineAt: { type: Date, default: null },
     timeLimitSeconds: { type: Number, required: true, min: 10, max: 7200 },

@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/error/failure.dart';
+import '../../../core/widgets/app_logo.dart';
 import 'auth_bloc.dart';
 
 class LoginPage extends StatefulWidget {
@@ -79,6 +80,13 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const SizedBox(height: 16),
+                  const Center(child: AppLogo(size: 88)),
+                  const SizedBox(height: 16),
+                  Text('QuizArena', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+                  const SizedBox(height: 8),
+                  Text('Learn, practice, and get certified.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+                  const SizedBox(height: 24),
                   if (globalError != null) ...[
                     MaterialBanner(
                       content: Text(globalError),

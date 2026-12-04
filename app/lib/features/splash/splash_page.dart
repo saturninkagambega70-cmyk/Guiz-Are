@@ -5,6 +5,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/widgets/app_logo.dart';
 import '../../features/auth/presentation/auth_bloc.dart';
 
 class SplashPage extends StatelessWidget {
@@ -21,7 +22,7 @@ class SplashPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.quiz_outlined, size: 72),
+              AppLogo(size: 96),
               SizedBox(height: 16),
               Text(
                 'QuizArena',

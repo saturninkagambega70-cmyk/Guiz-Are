@@ -17,7 +17,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "node -e \"console.log('No seed data configured.')\""
   },
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",
@@ -29,8 +29,10 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.16.0",
+    "pdfkit": "^0.21.0",
     "pino": "^9.7.0",
     "pino-http": "^10.4.0",
+    "qrcode": "^1.5.4",
     "ws": "^8.23.0",
     "zod": "^3.25.0"
   },
@@ -40,6 +42,8 @@
     "@types/express": "^5.0.1",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^24.0.0",
+    "@types/pdfkit": "^0.17.7",
+    "@types/qrcode": "^1.5.6",
     "@types/supertest": "^6.0.3",
     "@types/ws": "^8.18.2",
     "eslint": "^9.28.0",

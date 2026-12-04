@@ -20,35 +20,43 @@ class QuizSummary extends Equatable {
     required this.questionCount,
     required this.durationSeconds,
     required this.attemptCount,
+    this.section = 'Part 1',
+    this.order = 0,
   });
 
   final String id;
   final String title;
+  final String section;
 
   /// draft | published | closed
   final String status;
   final int questionCount;
   final int durationSeconds;
   final int attemptCount;
+  final int order;
 
   bool get canTake => status == 'published';
 
   factory QuizSummary.fromJson(Map<String, dynamic> json) => QuizSummary(
     id: json['id'] as String,
     title: json['title'] as String? ?? '',
+    section: json['section'] as String? ?? 'Part 1',
     status: json['status'] as String? ?? 'draft',
     questionCount: (json['questionCount'] as num?)?.toInt() ?? 0,
     durationSeconds: (json['durationSeconds'] as num?)?.toInt() ?? 0,
     attemptCount: (json['attemptCount'] as num?)?.toInt() ?? 0,
+    order: (json['order'] as num?)?.toInt() ?? 0,
   );
 
   @override
   List<Object?> get props => [
     id,
     title,
+    section,
     status,
     questionCount,
     durationSeconds,
+    order,
     attemptCount,
   ];
 }
@@ -94,6 +102,13 @@ abstract interface class QuizRepository {
   Future<Result<AttemptResult>> submitAttempt({
     required String attemptId,
     required Map<String, int> answers,
+  });
+
+  Future<Result<QuizSummary>> createQuiz({
+    required String courseId,
+    required String title,
+    required String section,
+    required int timeLimitSeconds,
   });
 }
 

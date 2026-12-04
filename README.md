@@ -49,20 +49,33 @@ Voir aussi `.github/workflows/ci.yml` (P3 — connecté à chaque PR).
 
 ## Run everything locally in under 10 minutes
 
+### Option A — Docker (recommended)
+
+```bash
+docker compose up --build
+# API: http://localhost:4000/health
+# Mongo: localhost:27017
+```
+
+### Option B — Manual
+
 ```bash
 # 1. API
 cd api
 cp .env.example .env        # set MONGODB_URI + secrets
 npm ci
+# configure .env (MONGODB_URI, secrets) then start the API
 npm run dev                 # http://localhost:4000/health
 
-# 2. App
+# 2. App (Flutter web)
 cd ../app
 flutter pub get
-flutter run --dart-define=API_URL=http://10.0.2.2:4000
+flutter run -d chrome --web-port=8080 --dart-define=API_URL=http://localhost:4000
 ```
 
-_Test accounts (seeded):_ _TODO (M2)_
+### Accounts
+
+Create accounts through the `/auth/register` endpoint or the app registration flow. Use role `teacher` for content authors and `student` for learners.
 
 ## API endpoints
 
@@ -87,24 +100,25 @@ Every list is paginated (`page`, `pageSize` ≤ 50) and filterable/searchable (A
 | Method | Path | Auth | Body / Query | Returns |
 |---|---|---|---|---|
 | POST | `/courses` | teacher | `name`, `description?` | `201 { course }` (6-char join code) |
-| GET | `/courses` | Auth | `page`, `pageSize`, `search?` | `200 { items, meta }` — my courses |
+| GET | `/courses` | Auth | `page`, `pageSize`, `search?` | `200 { items, meta }` |
 | POST | `/courses/join` | student | `code` | `200 { course }` |
 | GET | `/courses/:id` | Auth (member) | — | `200 { course }` |
 | GET | `/courses/:id/students` | Auth (owner) | `page`, `pageSize` | `200 { items, meta }` |
 | POST | `/courses/:id/leave` | Auth (member) | — | `200 { course }` |
+| POST | `/courses/:id/curriculum/import` | teacher (owner) | `challenges[]` | `201 { created, ids }` bulk import |
 
 ### Quizzes
 
 | Method | Path | Auth | Body / Query | Returns |
 |---|---|---|---|---|
-| POST | `/quizzes` | teacher | `courseId`, `title`, `timeLimitSeconds`, `allowMultipleAttempts?`, `opensAt?`, `closesAt?` | `201 { quiz }` |
+| POST | `/quizzes` | teacher | `courseId`, `title`, `section?`, `timeLimitSeconds`, `allowMultipleAttempts?`, `opensAt?`, `closesAt?` | `201 { quiz }` |
 | GET | `/quizzes/by-course/:courseId` | Auth (member) | `page`, `pageSize`, `search?` | `200 { items, meta }` |
-| PATCH | `/quizzes/:id` | teacher (owner) | `title?`, `status?` (`draft\|published\|closed`), `timeLimitSeconds?` | `200 { quiz }` |
+| PATCH | `/quizzes/:id` | teacher (owner) | `title?`, `section?`, `status?` (`draft\|published\|closed`), `timeLimitSeconds?` | `200 { quiz }` |
 | DELETE | `/quizzes/:id` | teacher (owner) | — | `200` |
 | POST | `/quizzes/:id/questions` | teacher (owner) | `text`, `choices[]` (2–6), `correctIndex`, `points?`, `order?` | `201 { question }` |
 | GET | `/quizzes/:id/questions` | teacher (owner) | — | `200 { items }` **incl. `correctIndex`** |
 | DELETE | `/quizzes/:id/questions/:questionId` | teacher (owner) | — | `200` |
-| POST | `/quizzes/:id/attempts` | student | — | `201 { attempt: { id, deadlineAt }, quiz, questions }` — questions **without answers (R1)**, deadline computed by the server (R2), `409` if already taken (R3) |
+| POST | `/quizzes/:id/attempts` | student | — | `201 { attempt, quiz, questions }` — questions **without answers (R1)**, deadline computed by server (R2) |
 | GET | `/quizzes/:id/leaderboard` | Auth (member) | — | `200 { items }` |
 | GET | `/quizzes/:id/stats` | teacher (owner) | — | `200 { average, distribution, attempts }` |
 
@@ -114,20 +128,53 @@ Every list is paginated (`page`, `pageSize` ≤ 50) and filterable/searchable (A
 |---|---|---|---|---|
 | GET | `/attempts` | Auth | `page`, `pageSize`, `quizId?` | `200 { items, meta }` — my attempts |
 | GET | `/attempts/:id` | participant | — | `200 { attempt }` |
-| POST | `/attempts/:id/submit` | student (owner) | `answers[]: { questionId, selectedIndex }` | `200 { result: { score, maxScore, status, perQuestion[] } }` — **server-side grading**; `410` if late (R2), `409` if replayed (R3) |
-| GET | `/attempts/:id/results` | participant | — | `200 { perQuestion[] }` with `correctIndex` **after** submission (R1); a teacher sees the whole course's results |
+| POST | `/attempts/:id/submit` | student (owner) | `answers[]: { questionId, selectedIndex }` | `200 { result }` — server-side grading; `410` if late (R2), `409` if replayed (R3) |
+| GET | `/attempts/:id/results` | participant | — | `200 { perQuestion[] }` with `correctIndex` **after** submission (R1) |
+
+### Challenges (coding exercises)
+
+| Method | Path | Auth | Body / Query | Returns |
+|---|---|---|---|---|
+| POST | `/challenges` | teacher | `courseId`, `title`, `section?`, `description`, `language`, `files`, `tests`, `status?` | `201 { challenge }` |
+| GET | `/challenges/by-course/:courseId` | Auth (member) | `page`, `pageSize`, `search?` | `200 { items, meta }` |
+| GET | `/challenges/:id` | Auth (member) | — | `200 { challenge }` |
+| PATCH | `/challenges/:id` | teacher (owner) | partial challenge | `200 { challenge }` |
+| DELETE | `/challenges/:id` | teacher (owner) | — | `200` |
+| POST | `/challenges/:id/run` | student | `files[]` | `200 { result }` — runs tests server-side, records submission |
+
+### Certificates
+
+| Method | Path | Auth | Body / Query | Returns |
+|---|---|---|---|---|
+| GET | `/certificates/course/:courseId/eligibility` | student | — | `200 { eligible, passThreshold, passedQuizzes, totalQuizzes, certificate? }` |
+| POST | `/certificates/course/:courseId/issue` | student | — | `201 { certificate }` (idempotent) |
+| GET | `/certificates/course/:courseId/download` | student | — | `200` PDF |
+| GET | `/certificates/verify/:code` | public | — | `200 { valid, certificate }` |
+
+### Live quiz (advanced / real-time)
+
+| Method | Path | Auth | Body / Query | Returns |
+|---|---|---|---|---|
+| WS | `/ws/live` | token | live quiz events | real-time room updates |
 
 Rate limiting: 100 requests/min globally, 10/min on `/auth/*`, body limit 100kb (A11, tunable via env).
 Runnable examples: [`api/requests.http`](api/requests.http) (A13).
+
+## Deployment
+
+- **API**: `api/Dockerfile`, `docker-compose.yml`, `api/render.yaml`. Set env vars from `api/.env.example`.
+- **App web**: `cd app && flutter build web --dart-define=API_URL=https://your-api.example.com`
+- **App mobile**: `flutter build apk --release --dart-define=API_URL=https://your-api.example.com`
 
 ## Project structure
 
 ```
 project-root/
-  api/                  Node.js API (src/, test/, package.json, .env.example)
+  api/                  Node.js API (src/, test/, package.json, .env.example, Dockerfile)
   app/                  Flutter app (lib/, test/, pubspec.yaml)
-  docs/                 design.pdf, report.pdf, slides.pdf, screenshots/, REQUIREMENTS.md
+  docs/                 design/report/slides, REQUIREMENTS.md
   .github/workflows/    CI pipeline
+  docker-compose.yml
   README.md
 ```
 
@@ -138,7 +185,9 @@ is tracked in [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
 
 ## Known limitations
 
-- _TODO (M4)_
+- Code execution sandbox is dev/MVP grade (Python Docker-first fallback to local, JS Node vm) — use a dedicated isolated runner (Judge0/Piston/nsjail) for production.
+- Real-time live quiz requires WebSocket support on the deployment platform.
+- Some authoring flows are API-first; UI authoring can be extended further.
 
 ## Note on AI assistance
 

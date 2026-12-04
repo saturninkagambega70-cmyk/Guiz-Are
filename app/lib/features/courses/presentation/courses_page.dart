@@ -77,27 +77,22 @@ class _CoursesPageState extends State<CoursesPage> {
     }
   }
 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My courses'),
+        title: const Text('Courses'),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Sign out',
-            // Déconnecte via l'AuthBloc : le routeur (F5) reverra
-            // AuthStateUnauthenticated et redirigera vers /login.
             onPressed: () =>
                 context.read<AuthBloc>().add(const AuthLogoutRequested()),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openJoinSheet,
-        icon: const Icon(Icons.add),
-        label: const Text('Join'),
-      ),
+      // QA-like: catalogue ouvert, pas de code de classe requis.
       body: BlocConsumer<CoursesBloc, CoursesState>(
         listener: (context, state) {
           if (state is CoursesLoaded && state.joinSuccess) {
@@ -170,26 +165,28 @@ class _ListView extends StatelessWidget {
           child: RefreshIndicator(
             onRefresh: () async =>
                 context.read<CoursesBloc>().add(const CoursesRefreshed()),
-            child: ListView.separated(
+            child: ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(top: 8, bottom: 24),
               itemCount: courses.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, index) {
                 final course = courses[index];
-                return ListTile(
-                  leading: CircleAvatar(
-                    child: Text(
-                      course.name.isNotEmpty
-                          ? course.name[0].toUpperCase()
-                          : '?',
+                return Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.all(16),
+                    title: Text(course.name, style: Theme.of(context).textTheme.titleMedium),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        course.description.isNotEmpty
+                            ? course.description
+                            : '${course.studentCount} student(s)',
+                      ),
                     ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.go('/courses/${course.id}'),
                   ),
-                  title: Text(course.name),
-                  subtitle: Text(
-                    '${course.code} · ${course.studentCount} student(s)',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.go('/courses/${course.id}/quizzes'),
                 );
               },
             ),
@@ -213,16 +210,11 @@ class _EmptyView extends StatelessWidget {
         children: [
           const Icon(Icons.school_outlined, size: 64),
           const SizedBox(height: 12),
-          const Text('No courses yet'),
+          const Text('No courses available yet'),
           const SizedBox(height: 8),
-          const Text(
-            'Join a course with a code from your teacher',
-            style: TextStyle(color: Colors.grey),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.tonal(
-            onPressed: onJoin,
-            child: const Text('Join with a code'),
+          Text(
+            'New courses will appear here when they are published.',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ],
       ),

@@ -1,20 +1,22 @@
-# QuizArena API — production build (A14).
-# Optionnel : build ultra-léger pour hébergement (Render, Railway, Fly, EC2, Docker).
-# Le rendez-vous peut être local (sqlite) : la valeur ajoutée ici est l'hébergement.
-
-# 1. Build :
-FROM node:24.22.3-slim AS builder
+# QuizArena API — production image (A14)
+FROM node:24-slim AS deps
 WORKDIR /app
-COPY api/package.json api/package-lock.json ./
-RUN npm ci --omit=dev 2>/dev/null || (npm install -g npm && npm ci --omit=dev)
+COPY package.json package-lock.json ./
+RUN npm ci
 
-# 2. Prod :
-FROM node:24.22.3-slim
+FROM node:24-slim AS build
 WORKDIR /app
-ENV NODE_ENV=production PORT=4000
-COPY --from=builder /app ./
-COPY api/src api/dist 2>/dev/null || true
-# Build (lazy) : npm run build dans l'image finale
-RUN npm run build 2>/dev/null || true
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json tsconfig.json tsconfig.build.json ./
+COPY src ./src
+RUN npm run build
+
+FROM node:24-slim AS prod
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=build /app/dist ./dist
 EXPOSE 4000
+USER node
 CMD ["node", "dist/server.js"]

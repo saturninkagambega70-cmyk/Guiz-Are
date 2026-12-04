@@ -82,6 +82,27 @@ class DioQuizRepository implements QuizRepository {
   }
 
   @override
+  Future<Result<QuizSummary>> createQuiz({
+    required String courseId,
+    required String title,
+    required String section,
+    required int timeLimitSeconds,
+  }) async {
+    try {
+      final res = await dio.post<dynamic>('/quizzes', data: {
+        'courseId': courseId,
+        'title': title,
+        'section': section,
+        'timeLimitSeconds': timeLimitSeconds,
+      });
+      final body = res.data as Map<String, dynamic>;
+      return Success(QuizSummary.fromJson(body['quiz'] as Map<String, dynamic>));
+    } catch (e) {
+      return Err(mapDioError(e));
+    }
+  }
+
+  @override
   Future<Result<AttemptResult>> submitAttempt({
     required String attemptId,
     required Map<String, int> answers,

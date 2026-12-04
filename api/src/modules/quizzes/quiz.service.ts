@@ -42,6 +42,7 @@ function serializeQuiz(q: Quiz & { _id: Types.ObjectId }) {
     teacherId: String(q.teacherId),
     title: q.title,
     description: q.description,
+    section: q.section ?? 'Part 1',
     status: q.status,
     timeLimitSeconds: q.timeLimitSeconds,
     allowMultipleAttempts: q.allowMultipleAttempts,
@@ -94,6 +95,7 @@ export const quizService = {
       courseId: string;
       title: string;
       description?: string;
+      section?: string;
       timeLimitSeconds: number;
       allowMultipleAttempts?: boolean;
       opensAt?: string | null;
@@ -112,6 +114,7 @@ export const quizService = {
       teacherId: new Types.ObjectId(actor.userId),
       title: input.title,
       description: input.description ?? '',
+      section: input.section ?? 'Part 1',
       timeLimitSeconds: input.timeLimitSeconds,
       allowMultipleAttempts: input.allowMultipleAttempts ?? false,
       opensAt: input.opensAt ? new Date(input.opensAt) : null,
@@ -126,6 +129,7 @@ export const quizService = {
     patch: Partial<{
       title: string;
       description: string;
+      section: string;
       timeLimitSeconds: number;
       allowMultipleAttempts: boolean;
       status: 'draft' | 'published' | 'closed';
@@ -143,6 +147,7 @@ export const quizService = {
       {
         ...(patch.title !== undefined ? { title: patch.title } : {}),
         ...(patch.description !== undefined ? { description: patch.description } : {}),
+        ...(patch.section !== undefined ? { section: patch.section } : {}),
         ...(patch.timeLimitSeconds !== undefined
           ? { timeLimitSeconds: patch.timeLimitSeconds }
           : {}),
@@ -273,12 +278,12 @@ export const quizService = {
 
   /** Liste des quiz d'un cours pour un étudiant — AUCUN correctIndex (R1). */
   async listForStudent(
-    actor: Actor,
+    actor: Actor | null,
     courseId: string,
     query: { page?: unknown; pageSize?: unknown },
   ) {
     const { page, pageSize, skip, limit } = courseService.parsePagination(query);
-    await courseService.assertMember(courseId, actor.userId); // A7 : membre uniquement
+    if (actor) await courseService.assertMember(courseId, actor.userId); // A7 : membre uniquement
 
     const filter = { courseId: new Types.ObjectId(courseId), ...studentVisibleFilter() };
     const [items, total] = await Promise.all([
@@ -286,13 +291,14 @@ export const quizService = {
       QuizModel.countDocuments(filter),
     ]);
 
-    // Chaque quiz est enrichi de l'état de la tentative de l'élève (C3 affichage).
-    const attempts = await AttemptModel.find({
-      quizId: { $in: items.map((q) => q._id) },
-      studentId: new Types.ObjectId(actor.userId),
-    }).sort({ attemptIndex: -1 });
-
-    const attemptByQuiz = new Map(attempts.map((a) => [String(a.quizId), a]));
+    const attemptByQuiz = new Map<string, any>();
+    if (actor) {
+      const attempts = await AttemptModel.find({
+        quizId: { $in: items.map((q) => q._id) },
+        studentId: new Types.ObjectId(actor.userId),
+      }).sort({ attemptIndex: -1 });
+      for (const a of attempts) attemptByQuiz.set(String(a.quizId), a);
+    }
 
     return {
       items: items.map((q) => {
