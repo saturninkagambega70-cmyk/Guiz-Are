@@ -7,13 +7,10 @@
 
 ## Git — remote et workflow (P1/P2)
 
-Le repo local est encore **sans remote** (voir `git remote -v`).
-Une fois l'URL du repo GitHub fournie (ex `https://github.com/ORG/quizarena.git`) :
+Remote : [`saturninkagambega70-cmyk/Guiz-Are`](https://github.com/saturninkagambega70-cmyk/Guiz-Are)
+(branches `main` et `feat/live-quiz` poussées).
 
 ```bash
-git remote add origin https://github.com/ORG/quizarena.git
-git fetch origin
-
 # INVITE l'instructeur (P1 — ou contacter M. Lebian W. NIKIEMA) :
 git config --global alias.invite invite
 git invite <email-instructeur@domaine>
